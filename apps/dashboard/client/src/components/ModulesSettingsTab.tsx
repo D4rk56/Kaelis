@@ -11,6 +11,7 @@ import {
   Award,
   Coins,
   Lock,
+  MessageSquare,
   Plus,
   Save,
   ScrollText,
@@ -51,6 +52,7 @@ type SettingsSection =
   | 'security'
   | 'tickets_voice'
   | 'community'
+  | 'autothread'
   | 'logs';
 
 interface ModulesSettingsTabProps {
@@ -292,6 +294,7 @@ export function ModulesSettingsTab({
     { id: 'security', label: 'Sécurité & Captcha', icon: <Lock size={15} /> },
     { id: 'tickets_voice', label: 'Tickets & Vocaux Temp.', icon: <Ticket size={15} /> },
     { id: 'community', label: 'Communauté & Starboard', icon: <ShoppingBag size={15} /> },
+    { id: 'autothread', label: 'Auto-Fils (Thread It)', icon: <MessageSquare size={15} /> },
     { id: 'logs', label: 'Journaux (Logs)', icon: <ScrollText size={15} /> },
   ];
 
@@ -1311,6 +1314,137 @@ export function ModulesSettingsTab({
                   moduleSettings: ms,
                 },
                 'Paramètres Communauté & Starboard enregistrés.',
+              )
+            }
+          />
+        </div>
+      )}
+
+      {/* 8b. Auto-Fils (Thread It) */}
+      {section === 'autothread' && (
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
+          <div>
+            <h3 className="text-base font-semibold text-white">Auto-Fils (comportement Thread It)</h3>
+            <p className="text-xs text-slate-400 mt-1">
+              Crée automatiquement un fil public lorsqu’un membre répond à un message dans un salon textuel,
+              republie la réponse dans le fil et nettoie le salon principal. Les bots, webhooks et fils existants sont ignorés.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <ToggleButton
+              label="Activer Auto-Fils"
+              active={ms.autoThread.enabled}
+              onClick={() =>
+                setMs((prev) => ({
+                  ...prev,
+                  autoThread: { ...prev.autoThread, enabled: !prev.autoThread.enabled },
+                }))
+              }
+            />
+            <ToggleButton
+              label="Supprimer la réponse originale"
+              active={ms.autoThread.deleteOriginal}
+              onClick={() =>
+                setMs((prev) => ({
+                  ...prev,
+                  autoThread: { ...prev.autoThread, deleteOriginal: !prev.autoThread.deleteOriginal },
+                }))
+              }
+            />
+            <ToggleButton
+              label="Republier via Webhook"
+              active={ms.autoThread.useWebhook}
+              onClick={() =>
+                setMs((prev) => ({
+                  ...prev,
+                  autoThread: { ...prev.autoThread, useWebhook: !prev.autoThread.useWebhook },
+                }))
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-medium text-slate-300 block mb-1.5">
+                Durée avant archivage automatique
+              </label>
+              <select
+                value={ms.autoThread.autoArchiveDuration}
+                onChange={(e) =>
+                  setMs((prev) => ({
+                    ...prev,
+                    autoThread: {
+                      ...prev.autoThread,
+                      autoArchiveDuration: Number(e.target.value) as 60 | 1440 | 4320 | 10080,
+                    },
+                  }))
+                }
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+              >
+                <option value={60}>1 heure</option>
+                <option value={1440}>24 heures</option>
+                <option value={4320}>3 jours</option>
+                <option value={10080}>7 jours</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-300 block mb-1.5">
+                Préfixe du nom de fil (optionnel, max 20 car.)
+              </label>
+              <input
+                type="text"
+                maxLength={20}
+                value={ms.autoThread.threadNamePrefix}
+                placeholder="Ex: 💬"
+                onChange={(e) =>
+                  setMs((prev) => ({
+                    ...prev,
+                    autoThread: { ...prev.autoThread, threadNamePrefix: e.target.value },
+                  }))
+                }
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
+              />
+            </div>
+          </div>
+
+          <ChannelMultiSelect
+            label="Salons autorisés (vide = tous les salons textuels)"
+            values={ms.autoThread.allowedChannelIds}
+            channels={channels}
+            filterTypes={[0]}
+            onChange={(allowedChannelIds) =>
+              setMs((prev) => ({ ...prev, autoThread: { ...prev.autoThread, allowedChannelIds } }))
+            }
+          />
+
+          <ChannelMultiSelect
+            label="Salons ignorés"
+            values={ms.autoThread.ignoredChannelIds}
+            channels={channels}
+            filterTypes={[0]}
+            onChange={(ignoredChannelIds) =>
+              setMs((prev) => ({ ...prev, autoThread: { ...prev.autoThread, ignoredChannelIds } }))
+            }
+          />
+
+          <RoleMultiSelect
+            label="Rôles ignorés (les réponses de ces rôles restent dans le salon)"
+            values={ms.autoThread.ignoredRoleIds}
+            roles={roles}
+            onChange={(ignoredRoleIds) =>
+              setMs((prev) => ({ ...prev, autoThread: { ...prev.autoThread, ignoredRoleIds } }))
+            }
+          />
+
+          <SaveBar
+            saving={saving}
+            onSave={() =>
+              void savePatch(
+                {
+                  moduleSettings: { autoThread: ms.autoThread },
+                },
+                'Paramètres Auto-Fils (Thread It) enregistrés.',
               )
             }
           />

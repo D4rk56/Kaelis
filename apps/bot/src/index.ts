@@ -229,15 +229,12 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
     }
   } catch (err) {
     console.error('[InteractionCreate] Erreur:', err);
-    const payload = {
-      embeds: [errorEmbed('Erreur interne', 'Une erreur est survenue lors de l’exécution de cette action.')],
-      flags: MessageFlags.Ephemeral as const,
-    };
+    const embed = errorEmbed('Erreur interne', 'Une erreur est survenue lors de l’exécution de cette action.');
     if (interaction.isRepliable()) {
       if (interaction.replied || interaction.deferred) {
-        await interaction.followUp(payload).catch(() => null);
+        await interaction.followUp({ embeds: [embed], flags: MessageFlags.Ephemeral }).catch(() => null);
       } else {
-        await interaction.reply(payload).catch(() => null);
+        await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral }).catch(() => null);
       }
     }
   }

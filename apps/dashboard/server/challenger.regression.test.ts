@@ -646,5 +646,72 @@ describe('Gate 2 Challenger Probes & Regression Tests (Shard 2: Dashboard Auth &
       expect(Array.isArray(listBody.levelRewards)).toBe(true);
       expect(listBody.levelRewards).toHaveLength(1);
     });
+
+    it('validates and persists moduleSettings.autoThread (Thread It)', async () => {
+      const jar = new Map<string, string>();
+      await loginWithMockOAuth(jar);
+
+      const validRes = await request(`/api/guilds/${GUILD_A_ADMIN}/config`, {
+        method: 'PATCH',
+        jar,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          moduleSettings: {
+            autoThread: {
+              enabled: true,
+              allowedChannelIds: ['500000000000000001'],
+              ignoredChannelIds: ['500000000000000002'],
+              ignoredRoleIds: ['500000000000000003'],
+              autoArchiveDuration: 4320,
+              deleteOriginal: false,
+              useWebhook: true,
+              threadNamePrefix: '  💬  ',
+            },
+          },
+        }),
+      });
+      expect(validRes.status).toBe(200);
+      const validBody = await validRes.json();
+      expect(validBody.config.moduleSettingsParsed.autoThread).toEqual({
+        enabled: true,
+        allowedChannelIds: ['500000000000000001'],
+        ignoredChannelIds: ['500000000000000002'],
+        ignoredRoleIds: ['500000000000000003'],
+        autoArchiveDuration: 4320,
+        deleteOriginal: false,
+        useWebhook: true,
+        threadNamePrefix: '💬',
+      });
+
+      const badArchive = await request(`/api/guilds/${GUILD_A_ADMIN}/config`, {
+        method: 'PATCH',
+        jar,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          moduleSettings: { autoThread: { autoArchiveDuration: 999 } },
+        }),
+      });
+      expect(badArchive.status).toBe(400);
+
+      const badPrefix = await request(`/api/guilds/${GUILD_A_ADMIN}/config`, {
+        method: 'PATCH',
+        jar,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          moduleSettings: { autoThread: { threadNamePrefix: 'x'.repeat(21) } },
+        }),
+      });
+      expect(badPrefix.status).toBe(400);
+
+      const badKey = await request(`/api/guilds/${GUILD_A_ADMIN}/config`, {
+        method: 'PATCH',
+        jar,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          moduleSettings: { autoThread: { unknownOption: true } },
+        }),
+      });
+      expect(badKey.status).toBe(400);
+    });
   });
 });

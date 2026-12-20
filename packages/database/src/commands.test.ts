@@ -69,7 +69,7 @@ const LEGACY_34_COMMANDS = [
 
 describe('@bot/database COMMAND_CATALOG & MODULE_DEFINITIONS', () => {
   it('respects Discord global application command and context menu limits', () => {
-    expect(COMMAND_CATALOG.length).toBe(65);
+    expect(COMMAND_CATALOG.length).toBe(66);
     expect(COMMAND_CATALOG.length).toBeLessThanOrEqual(100);
 
     const userMenus = CONTEXT_MENU_CATALOG.filter((m) => m.type === 'USER');

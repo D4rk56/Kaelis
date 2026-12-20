@@ -368,11 +368,11 @@ async function replyEphemeralError(
   title: string,
   reason: string,
 ): Promise<void> {
-  const payload = { embeds: [errorEmbed(title, reason)], flags: MessageFlags.Ephemeral as const };
+  const embed = errorEmbed(title, reason);
   if (interaction.replied || interaction.deferred) {
-    await interaction.followUp(payload).catch(() => null);
+    await interaction.followUp({ embeds: [embed], flags: MessageFlags.Ephemeral }).catch(() => null);
   } else {
-    await interaction.reply(payload).catch(() => null);
+    await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral }).catch(() => null);
   }
 }
 

@@ -243,6 +243,7 @@ function validateModuleSettingsPatch(
     'welcome',
     'economy',
     'starboard',
+    'autoThread',
   ]);
 
   for (const [sectionKey, sectionVal] of Object.entries(input)) {
@@ -437,6 +438,37 @@ function validateModuleSettingsPatch(
           merged.starboard[k] = v;
         } else {
           return { ok: false, error: `Champ inconnu moduleSettings.starboard.${k}.` };
+        }
+      }
+    } else if (sectionKey === 'autoThread') {
+      for (const [k, v] of Object.entries(sectionVal)) {
+        if (k === 'enabled' || k === 'deleteOriginal' || k === 'useWebhook') {
+          if (typeof v !== 'boolean') {
+            return { ok: false, error: `moduleSettings.autoThread.${k} doit être un booléen.` };
+          }
+          merged.autoThread[k] = v;
+        } else if (k === 'allowedChannelIds' || k === 'ignoredChannelIds' || k === 'ignoredRoleIds') {
+          const check = validateSnowflakeArrayValue(`moduleSettings.autoThread.${k}`, v);
+          if (!check.ok) return check;
+          merged.autoThread[k] = check.value;
+        } else if (k === 'autoArchiveDuration') {
+          if (v !== 60 && v !== 1440 && v !== 4320 && v !== 10080) {
+            return {
+              ok: false,
+              error: 'moduleSettings.autoThread.autoArchiveDuration doit valoir 60, 1440, 4320 ou 10080.',
+            };
+          }
+          merged.autoThread.autoArchiveDuration = v;
+        } else if (k === 'threadNamePrefix') {
+          if (typeof v !== 'string' || v.trim().length > 20) {
+            return {
+              ok: false,
+              error: 'moduleSettings.autoThread.threadNamePrefix doit contenir au maximum 20 caractères.',
+            };
+          }
+          merged.autoThread.threadNamePrefix = v.trim();
+        } else {
+          return { ok: false, error: `Champ inconnu moduleSettings.autoThread.${k}.` };
         }
       }
     }
