@@ -1,0 +1,60 @@
+name: Issue Triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    name: Accueil et labellisation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Labelliser et accueillir l'issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const text = `${issue.title}\n${issue.body || ''}`.toLowerCase();
+            const existing = new Set((issue.labels || []).map((l) => l.name));
+            const toAdd = [];
+
+            const rules = [
+              { label: 'bug', keywords: ['bug', 'erreur', 'error', 'crash', 'exception', 'ne fonctionne pas', 'cassé'] },
+              { label: 'enhancement', keywords: ['feature', 'fonctionnalité', 'amélioration', 'suggestion', 'ajouter', 'proposer'] },
+              { label: 'documentation', keywords: ['doc', 'documentation', 'readme', 'guide', 'typo'] },
+              { label: 'security', keywords: ['sécurité', 'security', 'vulnérabilité', 'faille', 'cve', 'secret', 'token'] },
+            ];
+
+            for (const rule of rules) {
+              if (!existing.has(rule.label) && rule.keywords.some((kw) => text.includes(kw))) {
+                toAdd.push(rule.label);
+              }
+            }
+
+            if (toAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: toAdd,
+              });
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: [
+                `Merci @${issue.user.login} pour votre contribution !`,
+                '',
+                'Cette issue a été enregistrée et sera examinée prochainement par @D4rk56.',
+                toAdd.length > 0 ? `Labels ajoutés automatiquement : ${toAdd.map((l) => `\`${l}\``).join(', ')}.` : '',
+                '',
+                '> Rappel : pour toute faille de sécurité, merci de passer par [Security Advisories](https://github.com/D4rk56/Kaelis/security/advisories/new).',
+              ]
+                .filter(Boolean)
+                .join('\n'),
+            });

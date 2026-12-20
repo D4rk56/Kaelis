@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Créer la GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Publier la release sur GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG_NAME" \
+            --title "Kaelis $TAG_NAME" \
+            --generate-notes \
+            --notes-start-tag "" || true
+          gh release edit "$TAG_NAME" --notes "$(cat <<EOF
+          $(gh release view "$TAG_NAME" --json body -q .body)
+
+          ### Images Docker (GHCR)
+          - \`ghcr.io/d4rk56/kaelis-bot:${TAG_NAME#v}\`
+          - \`ghcr.io/d4rk56/kaelis-dashboard:${TAG_NAME#v}\`
+          EOF
+          )"

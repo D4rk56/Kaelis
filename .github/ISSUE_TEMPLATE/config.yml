@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Politique de sécurité (signaler une faille)
+    url: https://github.com/D4rk56/Kaelis/security/advisories/new
+    about: Signalez les vulnérabilités en privé via GitHub Security Advisories.
+  - name: Documentation de Kaelis
+    url: https://github.com/D4rk56/Kaelis/blob/main/README.md
+    about: Consultez le README et le dossier docs/ avant d'ouvrir une issue.

@@ -1,17 +1,22 @@
-# Dependencies
+# ==============================================================================
+# Kaelis — Fichier .gitignore
+# ==============================================================================
+
+# Dépendances
 node_modules/
 
-# Build outputs
+# Builds & sorties TypeScript
 dist/
 dist-client/
 dist-server/
+*.tsbuildinfo
 
-# Environment variables & secrets
+# Variables d'environnement & secrets
 .env
 .env.*
 !.env.example
 
-# SQLite databases
+# Bases de données SQLite
 *.db
 *.db-journal
 *.db-shm
@@ -19,10 +24,16 @@ dist-server/
 *.sqlite
 *.sqlite*
 
-# Logs & test coverage
+# Logs, couverture de tests & caches
 *.log
+npm-debug.log*
 coverage/
+.vite/
+.cache/
 
-# OS files
+# IDE & fichiers système
+.vscode/*
+!.vscode/extensions.json
+.idea/
 .DS_Store
 Thumbs.db

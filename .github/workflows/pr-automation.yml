@@ -1,0 +1,82 @@
+name: PR Automation
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  triage:
+    name: Labellisation & demande de review
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Labelliser selon les fichiers et demander la review de D4rk56
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const pull_number = pr.number;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100,
+            });
+
+            const labelSet = new Set();
+            for (const file of files) {
+              const p = file.filename;
+              if (p.startsWith('apps/bot/')) labelSet.add('bot');
+              if (p.startsWith('apps/dashboard/')) labelSet.add('dashboard');
+              if (p.startsWith('packages/database/')) labelSet.add('database');
+              if (p.startsWith('docs/') || p.endsWith('.md')) labelSet.add('documentation');
+              if (p.startsWith('.github/')) labelSet.add('ci');
+              if (p === 'Dockerfile' || p === '.dockerignore' || p === 'docker-compose.yml') labelSet.add('docker');
+            }
+
+            const existing = new Set((pr.labels || []).map((l) => l.name));
+            const toAdd = [...labelSet].filter((l) => !existing.has(l));
+            if (toAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pull_number,
+                labels: toAdd,
+              });
+            }
+
+            const maintainer = 'D4rk56';
+            if (pr.user && pr.user.login !== maintainer) {
+              const alreadyRequested = (pr.requested_reviewers || []).some((r) => r.login === maintainer);
+              if (!alreadyRequested) {
+                await github.rest.pulls.requestReviewers({
+                  owner,
+                  repo,
+                  pull_number,
+                  reviewers: [maintainer],
+                });
+              }
+            }
+
+  auto-merge-on-approval:
+    name: Auto-merge après approbation de D4rk56
+    if: >-
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'approved' &&
+      github.event.review.user.login == 'D4rk56'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Activer l'auto-merge (squash)
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge --auto --squash "$PR_URL"

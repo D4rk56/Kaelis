@@ -1,0 +1,49 @@
+name: Proposer une fonctionnalité
+description: Suggérer une amélioration ou un nouveau module pour Kaelis.
+title: "[Feature] : "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Besoin ou problème
+      description: Quel besoin souhaitez-vous couvrir ?
+      placeholder: J'aimerais pouvoir...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solution proposée
+      description: Décrivez le comportement ou l'interface souhaitée.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module concerné
+      options:
+        - Nouveau module
+        - Modération / Déplacement
+        - Auto-Modération / Sécurité
+        - Signalements / Tickets
+        - Communication / Rôles / Bienvenue
+        - Niveaux / Économie / Engagement
+        - Communauté (Concours, Suggestions, Anniversaires)
+        - Vocaux temporaires
+        - Mini-jeux
+        - Dashboard Web
+        - Utilitaires / Logs
+        - Documentation / CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte additionnel
+      description: Liens, exemples, captures ou références utiles.
+    validations:
+      required: false

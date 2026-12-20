@@ -1,0 +1,69 @@
+name: Signaler un bug
+description: Ouvrir un rapport de bug concernant le bot Kaelis, le dashboard ou Docker.
+title: "[Bug] : "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème !
+        > Pour une faille de sécurité, merci de passer par l'onglet **Security** plutôt qu'une issue publique.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description du bug
+      description: Expliquez clairement le comportement constaté.
+      placeholder: Décrivez ce qui s'est passé...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Étapes pour reproduire
+      description: Comment reproduire le problème étape par étape ?
+      placeholder: |
+        1. Lancer la commande ...
+        2. Aller sur ...
+        3. Observer l'erreur ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu
+      description: Que devait-il se passer normalement ?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Composant concerné
+      options:
+        - Bot Discord (apps/bot)
+        - Dashboard Web & API (apps/dashboard)
+        - Base de données / Prisma (packages/database)
+        - Docker / Déploiement
+        - Autre
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / Tag / Commit
+      placeholder: ex. v1.0.0 ou hash du commit
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou captures d'écran
+      description: Collez les logs pertinents (sans token ni secret !).
+      render: shell
+    validations:
+      required: false
