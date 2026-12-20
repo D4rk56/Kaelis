@@ -1,5 +1,6 @@
 import { prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -227,17 +228,17 @@ export const gamesModule: BotModule = {
         if (sub === 'morpion') {
           const opponent = interaction.options.getUser('adversaire', true);
           if (opponent.id === interaction.user.id || opponent.bot) {
-            await interaction.reply({ embeds: [errorEmbed('Adversaire invalide', 'Choisissez un autre membre.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Adversaire invalide', 'Choisissez un autre membre.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
           if (bet > 0) {
             if (!interaction.guildId || !modEconomyEnabled) {
-              await interaction.reply({ embeds: [errorEmbed('Économie désactivée', 'Les mises nécessitent le module Économie actif.')], ephemeral: true });
+              await interaction.reply({ embeds: [errorEmbed('Économie désactivée', 'Les mises nécessitent le module Économie actif.')], flags: MessageFlags.Ephemeral });
               return;
             }
             if ((minBet > 0 && bet < minBet) || (maxBet > 0 && bet > maxBet)) {
-              await interaction.reply({ embeds: [errorEmbed('Mise hors limites', `La mise doit être comprise entre **${minBet}** et **${maxBet}**.`)], ephemeral: true });
+              await interaction.reply({ embeds: [errorEmbed('Mise hors limites', `La mise doit être comprise entre **${minBet}** et **${maxBet}**.`)], flags: MessageFlags.Ephemeral });
               return;
             }
             const p1 = await getOrCreateProfile(interaction.guildId, interaction.user.id, interaction.user.tag);
@@ -262,7 +263,7 @@ export const gamesModule: BotModule = {
                       : `Vous n’avez pas **${bet}** crédits.`,
                   ),
                 ],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -303,7 +304,7 @@ export const gamesModule: BotModule = {
           modEconomyEnabled,
         });
         if (!betCheck.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Mise invalide', betCheck.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Mise invalide', betCheck.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -440,12 +441,12 @@ export const gamesModule: BotModule = {
         const idx = Number(idxStr);
         const state = tttGames.get(gameId);
         if (!state) {
-          await interaction.reply({ embeds: [errorEmbed('Partie expirée', 'Relancez `/jeu morpion`.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie expirée', 'Relancez `/jeu morpion`.')], flags: MessageFlags.Ephemeral });
           return;
         }
         const currentUserId = state.turn === 'X' ? state.playerX : state.playerO;
         if (interaction.user.id !== currentUserId) {
-          await interaction.reply({ embeds: [errorEmbed('Pas votre tour', 'Attendez votre tour !')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Pas votre tour', 'Attendez votre tour !')], flags: MessageFlags.Ephemeral });
           return;
         }
         if (state.board[idx] !== null) return;
@@ -498,7 +499,7 @@ export const gamesModule: BotModule = {
         const state = gameId ? pfcGames.get(gameId) : undefined;
 
         if (state && state.userId !== interaction.user.id) {
-          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce jeu appartient à un autre joueur.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce jeu appartient à un autre joueur.')], flags: MessageFlags.Ephemeral });
           return;
         }
         if (gameId) pfcGames.delete(gameId);
@@ -542,11 +543,11 @@ export const gamesModule: BotModule = {
         const [, qId, idxStr] = interaction.customId.split(':');
         const state = quizGames.get(qId);
         if (!state) {
-          await interaction.reply({ embeds: [errorEmbed('Quiz terminé', 'Cette question a déjà reçu une réponse.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Quiz terminé', 'Cette question a déjà reçu une réponse.')], flags: MessageFlags.Ephemeral });
           return;
         }
         if (state.bet > 0 && state.userId !== interaction.user.id) {
-          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce quiz avec mise appartient à son lanceur.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce quiz avec mise appartient à son lanceur.')], flags: MessageFlags.Ephemeral });
           return;
         }
         quizGames.delete(qId);
@@ -579,11 +580,11 @@ export const gamesModule: BotModule = {
         const gameId = interaction.customId.split(':')[2];
         const state = hangmanGames.get(gameId);
         if (!state) {
-          await interaction.reply({ embeds: [errorEmbed('Partie terminée', 'Relancez `/jeu pendu`.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie terminée', 'Relancez `/jeu pendu`.')], flags: MessageFlags.Ephemeral });
           return;
         }
         if (state.userId !== interaction.user.id) {
-          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce pendu appartient à un autre joueur.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie privée', 'Ce pendu appartient à un autre joueur.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -608,7 +609,7 @@ export const gamesModule: BotModule = {
         const state = bingoGames.get(gameId);
         if (!state || Date.now() > state.expiresAt) {
           bingoGames.delete(gameId);
-          await interaction.reply({ embeds: [errorEmbed('Bingo terminé', 'La partie de bingo est terminée.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Bingo terminé', 'La partie de bingo est terminée.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -634,13 +635,13 @@ export const gamesModule: BotModule = {
         const gameId = interaction.customId.split(':')[2];
         const state = hangmanGames.get(gameId);
         if (!state) {
-          await interaction.reply({ embeds: [errorEmbed('Partie expirée', 'Relancez `/jeu pendu`.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Partie expirée', 'Relancez `/jeu pendu`.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
         const raw = normalizeHangmanChar(interaction.fields.getTextInputValue('guess'));
         if (!raw) {
-          await interaction.reply({ embeds: [errorEmbed('Entrée invalide', 'Entrez une lettre (A-Z) ou un mot.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Entrée invalide', 'Entrez une lettre (A-Z) ou un mot.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -657,7 +658,7 @@ export const gamesModule: BotModule = {
           }
         } else {
           if (state.guessed.has(raw) || state.wrongLetters.includes(raw)) {
-            await interaction.reply({ embeds: [errorEmbed('Déjà proposé', `La lettre \`${raw}\` a déjà été essayée.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Déjà proposé', `La lettre \`${raw}\` a déjà été essayée.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           if (state.word.includes(raw)) {
@@ -705,13 +706,13 @@ export const gamesModule: BotModule = {
         const state = bingoGames.get(gameId);
         if (!state || Date.now() > state.expiresAt) {
           bingoGames.delete(gameId);
-          await interaction.reply({ embeds: [errorEmbed('Bingo terminé', 'Cette partie est terminée.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Bingo terminé', 'Cette partie est terminée.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
         const guess = Number.parseInt(interaction.fields.getTextInputValue('number').trim(), 10);
         if (!Number.isInteger(guess) || guess < 1 || guess > state.max) {
-          await interaction.reply({ embeds: [errorEmbed('Nombre invalide', `Entrez un entier entre 1 et ${state.max}.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Nombre invalide', `Entrez un entier entre 1 et ${state.max}.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -734,7 +735,7 @@ export const gamesModule: BotModule = {
         const clue = getBingoClue(guess, state.target, state.mode);
         await interaction.reply({
           embeds: [infoEmbed(`🎯 Essai : ${guess}`, clue)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },

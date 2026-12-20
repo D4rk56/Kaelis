@@ -1,5 +1,6 @@
 import { parseJsonArray, parseModuleSettings, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   AttachmentBuilder,
   ButtonBuilder,
@@ -210,7 +211,7 @@ export const ticketsModule: BotModule = {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
             await interaction.reply({
               embeds: [errorEmbed('Permission refusée', 'La permission **Gérer le serveur** est requise pour envoyer le panneau.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -228,7 +229,7 @@ export const ticketsModule: BotModule = {
           );
 
           await interaction.channel.send({ embeds: [embed], components: [row] });
-          await interaction.reply({ embeds: [successEmbed('Panneau envoyé', 'Le panneau de tickets est prêt.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Panneau envoyé', 'Le panneau de tickets est prêt.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -249,13 +250,13 @@ export const ticketsModule: BotModule = {
         });
 
         if (!res.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Limite atteinte', res.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Limite atteinte', res.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
         await interaction.reply({
           embeds: [successEmbed('Ticket créé', `Votre ticket a été ouvert dans <#${res.channel.id}>.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -350,7 +351,7 @@ export const ticketsModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Configuration tickets mise à jour', 'Les paramètres des tickets ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -368,19 +369,19 @@ export const ticketsModule: BotModule = {
             clientUserId: interaction.client.user.id,
           });
           if (!res.ok) {
-            await interaction.reply({ embeds: [errorEmbed('Impossible', res.error)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Impossible', res.error)], flags: MessageFlags.Ephemeral });
             return;
           }
           await interaction.reply({
             embeds: [successEmbed('Ticket créé', `Ticket ouvert pour **${target.tag}** : <#${res.channel.id}>.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         const ticket = await prisma.ticket.findUnique({ where: { channelId: interaction.channelId } });
         if (!ticket) {
-          await interaction.reply({ embeds: [errorEmbed('Erreur', 'Cette commande doit être utilisée dans un salon de ticket.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Erreur', 'Cette commande doit être utilisée dans un salon de ticket.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -390,7 +391,7 @@ export const ticketsModule: BotModule = {
           const user = interaction.options.getUser('membre');
           const role = interaction.options.getRole('role');
           if (!user && !role) {
-            await interaction.reply({ embeds: [errorEmbed('Cible manquante', 'Précisez un `membre` ou un `role`.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Cible manquante', 'Précisez un `membre` ou un `role`.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (user) {
@@ -453,7 +454,7 @@ export const ticketsModule: BotModule = {
           await interaction.reply({
             embeds: [successEmbed('Transcription générée', `${messages.size} message(s) exporté(s).`)],
             files: [file],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -468,7 +469,7 @@ export const ticketsModule: BotModule = {
             reason,
           });
           if (!result.ok) {
-            await interaction.followUp({ embeds: [errorEmbed('Erreur', result.error)], ephemeral: true });
+            await interaction.followUp({ embeds: [errorEmbed('Erreur', result.error)], flags: MessageFlags.Ephemeral });
             return;
           }
           if (!result.autoDeleted) {
@@ -501,13 +502,13 @@ export const ticketsModule: BotModule = {
         });
 
         if (!res.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Ticket impossible', res.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Ticket impossible', res.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
         await interaction.reply({
           embeds: [successEmbed('Ticket créé', `Votre ticket a été ouvert dans <#${res.channel.id}>.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -560,7 +561,7 @@ export const ticketsModule: BotModule = {
       customIdPrefix: 'ticket:delete',
       async execute(interaction) {
         if (!interaction.guild || !interaction.channel) return;
-        await interaction.reply({ embeds: [infoEmbed('Suppression', 'Ce salon va être supprimé dans 2 secondes...')], ephemeral: true });
+        await interaction.reply({ embeds: [infoEmbed('Suppression', 'Ce salon va être supprimé dans 2 secondes...')], flags: MessageFlags.Ephemeral });
         setTimeout(() => {
           void interaction.channel?.delete('Suppression manuelle du ticket fermé').catch(() => null);
         }, 2000);

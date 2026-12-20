@@ -1,4 +1,5 @@
 import {
+  MessageFlags,
   ActionRowBuilder,
   ApplicationCommandType,
   ChannelSelectMenuBuilder,
@@ -85,7 +86,7 @@ export const voiceMoveCommands: SlashCommand[] = [
         const member = await interaction.guild.members.fetch(user.id).catch(() => null);
 
         if (!member?.voice.channel) {
-          await interaction.reply({ embeds: [errorEmbed('Membre hors vocal', `**${user.tag}** n'est pas connecté dans un salon vocal.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Membre hors vocal', `**${user.tag}** n'est pas connecté dans un salon vocal.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -120,7 +121,7 @@ export const voiceMoveCommands: SlashCommand[] = [
         if (!sourceChannel) {
           await interaction.reply({
             embeds: [errorEmbed('Salon source introuvable', 'Rejoignez un salon vocal ou précisez `salon_source`.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -211,7 +212,7 @@ export const voiceMoveCommands: SlashCommand[] = [
             ),
           ],
           components: [userSelect, channelSelect],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       }
     },
@@ -228,13 +229,13 @@ export const voiceMoveContextMenus: ContextMenuCommand[] = [
       if (!interaction.isUserContextMenuCommand() || !interaction.guild) return;
       const caller = interaction.member as GuildMember;
       if (!caller.voice.channel) {
-        await interaction.reply({ embeds: [errorEmbed('Vous n’êtes pas en vocal', 'Rejoignez d’abord un salon vocal.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Vous n’êtes pas en vocal', 'Rejoignez d’abord un salon vocal.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
       const targetMember = await interaction.guild.members.fetch(interaction.targetUser.id).catch(() => null);
       if (!targetMember?.voice.channel) {
-        await interaction.reply({ embeds: [errorEmbed('Membre hors vocal', `**${interaction.targetUser.tag}** n'est pas dans un salon vocal.`)], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Membre hors vocal', `**${interaction.targetUser.tag}** n'est pas dans un salon vocal.`)], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -254,7 +255,7 @@ export const voiceMoveContextMenus: ContextMenuCommand[] = [
 
       await interaction.reply({
         embeds: [successEmbed('Membre déplacé', `**${interaction.targetUser.tag}** a rejoint <#${caller.voice.channel.id}>.`)],
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     },
   },
@@ -268,7 +269,7 @@ export const voiceMoveSelectMenus: SelectMenuHandler[] = [
       pendingVoiceMoveUsers.set(interaction.user.id, interaction.values);
       await interaction.reply({
         embeds: [successEmbed('Membres mémorisés', `**${interaction.values.length}** membre(s) sélectionné(s). Choisissez maintenant le salon vocal de destination.`)],
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     },
   },
@@ -280,7 +281,7 @@ export const voiceMoveSelectMenus: SelectMenuHandler[] = [
       const userIds = pendingVoiceMoveUsers.get(interaction.user.id) ?? [];
 
       if (userIds.length === 0) {
-        await interaction.reply({ embeds: [errorEmbed('Aucun membre sélectionné', 'Sélectionnez d’abord les membres dans le menu du haut.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Aucun membre sélectionné', 'Sélectionnez d’abord les membres dans le menu du haut.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -311,7 +312,7 @@ export const voiceMoveSelectMenus: SelectMenuHandler[] = [
 
       await interaction.reply({
         embeds: [successEmbed('Déplacement terminé', `**${moved}** membre(s) déplacé(s) vers <#${targetChannelId}>.`)],
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     },
   },

@@ -1,5 +1,6 @@
 import { prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ChannelType,
   ModalBuilder,
@@ -22,6 +23,7 @@ import {
   validateSocialSubscription,
   type StatMetric,
 } from './logic.js';
+import { autoThreadCommand, handleAutoThreadMessage } from './autoThread.js';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
 
@@ -56,18 +58,18 @@ export const communicationModule: BotModule = {
         const replyToId = interaction.options.getString('repondre_a')?.trim();
 
         if (!targetCh || targetCh.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
         if (replyToId) {
           if (!SNOWFLAKE_RE.test(replyToId)) {
-            await interaction.reply({ embeds: [errorEmbed('ID invalide', 'L’ID du message cible est invalide.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('ID invalide', 'L’ID du message cible est invalide.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const targetMsg = await targetCh.messages.fetch(replyToId).catch(() => null);
           if (!targetMsg) {
-            await interaction.reply({ embeds: [errorEmbed('Message introuvable', 'Message introuvable dans ce salon.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Message introuvable', 'Message introuvable dans ce salon.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await targetMsg.reply({ content, allowedMentions: { parse: ['users'] } });
@@ -75,7 +77,7 @@ export const communicationModule: BotModule = {
           await targetCh.send({ content, allowedMentions: { parse: ['users'] } });
         }
 
-        await interaction.reply({ embeds: [successEmbed('Message envoyé', `Publié dans <#${targetCh.id}>.`)], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Message envoyé', `Publié dans <#${targetCh.id}>.`)], flags: MessageFlags.Ephemeral });
       },
     },
 
@@ -139,7 +141,7 @@ export const communicationModule: BotModule = {
         const thumbnail = interaction.options.getString('miniature')?.trim();
 
         if (!targetCh || targetCh.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -149,7 +151,7 @@ export const communicationModule: BotModule = {
         if (thumbnail && thumbnail.startsWith('https://')) embed.setThumbnail(thumbnail);
 
         await targetCh.send({ embeds: [embed] });
-        await interaction.reply({ embeds: [successEmbed('Embed envoyé', `Embed publié dans <#${targetCh.id}>.`)], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Embed envoyé', `Embed publié dans <#${targetCh.id}>.`)], flags: MessageFlags.Ephemeral });
       },
     },
 
@@ -215,11 +217,11 @@ export const communicationModule: BotModule = {
             take: 30,
           });
           if (list.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Snippets', 'Aucun snippet enregistré sur ce serveur.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Snippets', 'Aucun snippet enregistré sur ce serveur.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = list.map((s) => `• \`${s.name}\`${s.title ? ` — **${s.title}**` : ''} (${s.content.slice(0, 60)})`);
-          await interaction.reply({ embeds: [infoEmbed('📋 Snippets du serveur', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('📋 Snippets du serveur', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -244,7 +246,7 @@ export const communicationModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Snippet enregistré', `Le snippet \`${name}\` est prêt à être utilisé.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -253,10 +255,10 @@ export const communicationModule: BotModule = {
           const name = interaction.options.getString('nom', true).trim().toLowerCase();
           const res = await prisma.snippet.deleteMany({ where: { guildId: interaction.guild.id, name } });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun snippet nommé \`${name}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun snippet nommé \`${name}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Snippet supprimé', `Le snippet \`${name}\` a été supprimé.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Snippet supprimé', `Le snippet \`${name}\` a été supprimé.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -265,13 +267,13 @@ export const communicationModule: BotModule = {
           where: { guildId_name: { guildId: interaction.guild.id, name } },
         });
         if (!snippet) {
-          await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun snippet nommé \`${name}\`.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun snippet nommé \`${name}\`.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
         const targetCh = (interaction.options.getChannel('salon') ?? interaction.channel) as TextChannel | null;
         if (!targetCh || targetCh.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -283,7 +285,7 @@ export const communicationModule: BotModule = {
           await targetCh.send({ content: snippet.content });
         }
 
-        await interaction.reply({ embeds: [successEmbed('Snippet envoyé', `Snippet \`${name}\` envoyé dans <#${targetCh.id}>.`)], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Snippet envoyé', `Snippet \`${name}\` envoyé dans <#${targetCh.id}>.`)], flags: MessageFlags.Ephemeral });
       },
     },
 
@@ -340,14 +342,14 @@ export const communicationModule: BotModule = {
             orderBy: { createdAt: 'desc' },
           });
           if (list.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Messages récurrents', 'Aucun message récurrent configuré.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Messages récurrents', 'Aucun message récurrent configuré.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = list.map(
             (r) =>
               `${r.enabled ? '🟢' : '🔴'} **${r.name}** (\`${r.id}\`) — <#${r.channelId}> • toutes les **${r.intervalMinutes} min**`,
           );
-          await interaction.reply({ embeds: [infoEmbed('🔁 Messages récurrents', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('🔁 Messages récurrents', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -355,12 +357,12 @@ export const communicationModule: BotModule = {
           const id = interaction.options.getString('id', true).trim();
           const row = await prisma.recurringMessage.findFirst({ where: { id, guildId: interaction.guild.id } });
           if (!row) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun message récurrent avec l’ID \`${id}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun message récurrent avec l’ID \`${id}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           if (sub === 'supprimer') {
             await prisma.recurringMessage.delete({ where: { id: row.id } });
-            await interaction.reply({ embeds: [successEmbed('Supprimé', `Le message récurrent **${row.name}** a été supprimé.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Supprimé', `Le message récurrent **${row.name}** a été supprimé.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           const enabled = sub === 'activer';
@@ -373,7 +375,7 @@ export const communicationModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed(enabled ? 'Activé' : 'Mis en pause', `**${row.name}** est maintenant **${enabled ? 'actif' : 'en pause'}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -388,7 +390,7 @@ export const communicationModule: BotModule = {
         if (interval < minInterval) {
           await interaction.reply({
             embeds: [errorEmbed('Intervalle trop court', `L’intervalle minimal configuré est de **${minInterval} minute(s)** .`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -397,7 +399,7 @@ export const communicationModule: BotModule = {
         if (count >= maxPerGuild) {
           await interaction.reply({
             embeds: [errorEmbed('Limite atteinte', `Maximum **${maxPerGuild}** messages récurrents par serveur.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -423,7 +425,7 @@ export const communicationModule: BotModule = {
               `**${created.name}** (\`${created.id}\`) sera envoyé dans <#${salon.id}> toutes les **${interval} min**.`,
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -473,11 +475,11 @@ export const communicationModule: BotModule = {
         if (sub === 'liste') {
           const stats = await prisma.statChannel.findMany({ where: { guildId: interaction.guild.id } });
           if (stats.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Salons Stats', 'Aucun salon compteur configuré.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Salons Stats', 'Aucun salon compteur configuré.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = stats.map((s) => `• <#${s.channelId}> — \`${s.metric}\` (${s.template})`);
-          await interaction.reply({ embeds: [infoEmbed('📊 Salons de Statistiques', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('📊 Salons de Statistiques', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -485,7 +487,7 @@ export const communicationModule: BotModule = {
           const count = await refreshGuildStatChannels(interaction.guild);
           await interaction.reply({
             embeds: [successEmbed('Compteurs actualisés', `**${count}** salon(s) de statistiques mis à jour.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -496,10 +498,10 @@ export const communicationModule: BotModule = {
             where: { guildId: interaction.guild.id, channelId: ch.id },
           });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Ce salon n’est pas un salon compteur enregistré.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Ce salon n’est pas un salon compteur enregistré.')], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Compteur supprimé', `<#${ch.id}> ne sera plus mis à jour.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Compteur supprimé', `<#${ch.id}> ne sera plus mis à jour.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -536,7 +538,7 @@ export const communicationModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Salon stats créé', `<#${channelId}> configuré sur \`${metric}\` (**${formattedName}**).`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -592,13 +594,13 @@ export const communicationModule: BotModule = {
         if (sub === 'liste') {
           const list = await prisma.socialNotification.findMany({ where: { guildId: interaction.guild.id } });
           if (list.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Notifications sociales', 'Aucune notification configurée.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Notifications sociales', 'Aucune notification configurée.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = list.map(
             (n) => `${n.enabled ? '🟢' : '🔴'} [\`${n.id}\`] **${n.platform}** \`${n.handle}\` → <#${n.channelId}>`,
           );
-          await interaction.reply({ embeds: [infoEmbed('📣 Notifications sociales', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('📣 Notifications sociales', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -606,15 +608,15 @@ export const communicationModule: BotModule = {
           const id = interaction.options.getString('id', true).trim();
           const res = await prisma.socialNotification.deleteMany({ where: { id, guildId: interaction.guild.id } });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune notification trouvée avec l’ID \`${id}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune notification trouvée avec l’ID \`${id}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Notification supprimée', `La notification \`${id}\` a été retirée.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Notification supprimée', `La notification \`${id}\` a été retirée.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
         if (sub === 'tester') {
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
           const id = interaction.options.getString('id', true).trim();
           const notif = await prisma.socialNotification.findFirst({ where: { id, guildId: interaction.guild.id } });
           if (!notif) {
@@ -648,7 +650,7 @@ export const communicationModule: BotModule = {
 
         const check = await validateSocialSubscription(platform, handle);
         if (!check.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Configuration invalide', check.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Configuration invalide', check.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -670,7 +672,7 @@ export const communicationModule: BotModule = {
               `ID : \`${created.id}\`\n**Plateforme :** ${platform}\n**Cible :** \`${created.handle}\` → <#${salon.id}>`,
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -719,7 +721,7 @@ export const communicationModule: BotModule = {
             where: { guildId_channelId: { guildId: interaction.guild.id, channelId: targetCh.id } },
           });
           if (!link) {
-            await interaction.reply({ embeds: [infoEmbed('Interserveur', `<#${targetCh.id}> n’est relié à aucune fréquence.`)], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Interserveur', `<#${targetCh.id}> n’est relié à aucune fréquence.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           const peers = await prisma.interserverLink.count({ where: { frequencyCode: link.frequencyCode } });
@@ -730,7 +732,7 @@ export const communicationModule: BotModule = {
                 `**Salon :** <#${targetCh.id}>\n**Fréquence :** \`${link.frequencyCode}\`\n**Salons connectés :** ${peers}`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -740,10 +742,10 @@ export const communicationModule: BotModule = {
             where: { guildId: interaction.guild.id, channelId: targetCh.id },
           });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Non lié', `<#${targetCh.id}> n’était pas lié.`)], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Non lié', `<#${targetCh.id}> n’était pas lié.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Salon délié', `<#${targetCh.id}> a quitté le réseau interserveur.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Salon délié', `<#${targetCh.id}> a quitté le réseau interserveur.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -766,7 +768,7 @@ export const communicationModule: BotModule = {
                 `<#${targetCh.id}> est maintenant relié à la fréquence \`${code}\`.\nPartagez ce code pour connecter d’autres serveurs via \`/interserveur lier\`.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -776,7 +778,7 @@ export const communicationModule: BotModule = {
         if (!existingFreq) {
           await interaction.reply({
             embeds: [errorEmbed('Fréquence introuvable', `Aucune fréquence active avec le code \`${code}\`.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -794,10 +796,11 @@ export const communicationModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Salon relié', `<#${targetCh.id}> est maintenant connecté à la fréquence \`${code}\` !`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
+    autoThreadCommand,
   ],
   modals: [
     {
@@ -809,7 +812,7 @@ export const communicationModule: BotModule = {
         const color = parseHexColor(interaction.fields.getTextInputValue('color'));
 
         await interaction.channel.send({ embeds: [baseEmbed(color).setTitle(title).setDescription(description)] });
-        await interaction.reply({ embeds: [successEmbed('Embed envoyé', 'Votre message personnalisé a bien été publié.')], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Embed envoyé', 'Votre message personnalisé a bien été publié.')], flags: MessageFlags.Ephemeral });
       },
     },
   ],
@@ -818,6 +821,9 @@ export const communicationModule: BotModule = {
       name: 'messageCreate',
       async execute(client, message: Message) {
         if (!message.guild || message.author.bot || message.webhookId) return;
+
+        await handleAutoThreadMessage(message);
+
         if (!message.content.trim()) return;
 
         const sourceLink = await prisma.interserverLink.findUnique({

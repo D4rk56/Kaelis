@@ -476,6 +476,16 @@ export interface ModuleSettings {
     autoStar: boolean;
     selfStar: boolean;
   };
+  autoThread: {
+    enabled: boolean;
+    allowedChannelIds: string[];
+    ignoredChannelIds: string[];
+    ignoredRoleIds: string[];
+    autoArchiveDuration: 60 | 1440 | 4320 | 10080;
+    deleteOriginal: boolean;
+    useWebhook: boolean;
+    threadNamePrefix: string;
+  };
 }
 
 export const DEFAULT_MODULE_SETTINGS: ModuleSettings = {
@@ -535,6 +545,16 @@ export const DEFAULT_MODULE_SETTINGS: ModuleSettings = {
     autoStar: false,
     selfStar: false,
   },
+  autoThread: {
+    enabled: false,
+    allowedChannelIds: [],
+    ignoredChannelIds: [],
+    ignoredRoleIds: [],
+    autoArchiveDuration: 1440,
+    deleteOriginal: true,
+    useWebhook: true,
+    threadNamePrefix: '',
+  },
 };
 
 export function parseModuleSettings(raw?: string | null): ModuleSettings {
@@ -554,6 +574,7 @@ export function parseModuleSettings(raw?: string | null): ModuleSettings {
       welcome: { ...defaults.welcome, ...(parsed.welcome ?? {}) },
       economy: { ...defaults.economy, ...(parsed.economy ?? {}) },
       starboard: { ...defaults.starboard, ...(parsed.starboard ?? {}) },
+      autoThread: { ...defaults.autoThread, ...(parsed.autoThread ?? {}) },
     };
   } catch {
     return defaults;
@@ -1112,6 +1133,7 @@ export const COMMAND_CATALOG: CommandDefinitionMeta[] = [
       { name: 'role-ignore', description: 'Ajouter ou retirer un rôle ignoré' },
       { name: 'seuils', description: 'Ajuster les seuils anti-spam / mentions et l’action' },
       { name: 'mode-silencieux', description: 'Activer ou désactiver les réponses silencieuses' },
+      { name: 'natif', description: 'Synchroniser ou gérer la règle AutoMod native Discord des mots interdits' },
     ],
   }),
 
@@ -1288,6 +1310,23 @@ export const COMMAND_CATALOG: CommandDefinitionMeta[] = [
       { name: 'lier', description: 'Lier ce salon à une fréquence existante' },
       { name: 'delier', description: 'Délier ce salon du réseau interserveur' },
       { name: 'statut', description: 'Afficher la liaison interserveur du salon' },
+    ],
+  }),
+  defineCommand({
+    name: 'fil-auto',
+    category: 'Communication',
+    moduleKey: 'modCommunication',
+    description: 'Transformer automatiquement les réponses en fils de discussion (Thread It).',
+    adminOnly: true,
+    params: [],
+    subcommands: [
+      { name: 'etat', description: 'Afficher la configuration actuelle des fils automatiques' },
+      { name: 'activer', description: 'Activer la création automatique de fils sur réponse' },
+      { name: 'desactiver', description: 'Désactiver la création automatique de fils sur réponse' },
+      { name: 'configurer', description: 'Ajuster l’archivage, la suppression, le webhook et le préfixe' },
+      { name: 'salon-autorise', description: 'Gérer la liste blanche des salons autorisés' },
+      { name: 'salon-ignore', description: 'Gérer la liste des salons ignorés' },
+      { name: 'role-ignore', description: 'Gérer la liste des rôles ignorés' },
     ],
   }),
 

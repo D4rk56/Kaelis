@@ -5,7 +5,7 @@ import {
   resolveTemplateVariables,
   type TemplateVariableContext,
 } from '@bot/database';
-import { ChannelType, PermissionFlagsBits, SlashCommandBuilder, type GuildMember } from 'discord.js';
+import { MessageFlags, ChannelType, PermissionFlagsBits, SlashCommandBuilder, type GuildMember } from 'discord.js';
 import type { BotModule } from '../../core/BotClient.js';
 import { baseEmbed, buildEmbedFromTemplate, COLORS, errorEmbed, infoEmbed, successEmbed } from '../../utils/embeds.js';
 import { getOrCreateGuildConfig } from '../../utils/guild.js';
@@ -102,7 +102,7 @@ export const welcomeModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Bienvenue configurée', 'Les paramètres d’arrivée ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -125,7 +125,7 @@ export const welcomeModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Départ configuré', 'Les paramètres de départ ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -148,7 +148,7 @@ export const welcomeModule: BotModule = {
                 ].join('\n'),
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -168,7 +168,7 @@ export const welcomeModule: BotModule = {
                 ].join('\n'),
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -177,7 +177,7 @@ export const welcomeModule: BotModule = {
           const type = interaction.options.getString('type') ?? 'ARRIVEE';
           const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
           if (!member) {
-            await interaction.reply({ embeds: [errorEmbed('Erreur', 'Impossible de charger votre profil membre.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Erreur', 'Impossible de charger votre profil membre.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -190,7 +190,7 @@ export const welcomeModule: BotModule = {
               await interaction.reply({
                 content: customContent,
                 embeds: [buildEmbedFromTemplate(settings.welcome.welcomeEmbed, memberCtx, COLORS.SUCCESS)],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             } else {
               const desc = formatWelcomeTemplate(config.welcomeMessage, member);
@@ -201,7 +201,7 @@ export const welcomeModule: BotModule = {
                     .setDescription(desc)
                     .setThumbnail(member.user.displayAvatarURL({ size: 256 })),
                 ],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             }
           } else {
@@ -212,7 +212,7 @@ export const welcomeModule: BotModule = {
               await interaction.reply({
                 ...(customContent ? { content: customContent } : {}),
                 embeds: [buildEmbedFromTemplate(settings.welcome.goodbyeEmbed, memberCtx, COLORS.DARK)],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             } else {
               const desc = formatWelcomeTemplate(config.goodbyeMessage, member);
@@ -223,7 +223,7 @@ export const welcomeModule: BotModule = {
                     .setDescription(desc)
                     .setThumbnail(member.user.displayAvatarURL({ size: 256 })),
                 ],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
             }
           }

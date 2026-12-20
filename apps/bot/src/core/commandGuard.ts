@@ -18,6 +18,7 @@ import {
   type TemplateVariableContext,
 } from '@bot/database';
 import {
+  MessageFlags,
   EmbedBuilder,
   PermissionFlagsBits,
   type AutocompleteInteraction,
@@ -367,7 +368,7 @@ async function replyEphemeralError(
   title: string,
   reason: string,
 ): Promise<void> {
-  const payload = { embeds: [errorEmbed(title, reason)], ephemeral: true };
+  const payload = { embeds: [errorEmbed(title, reason)], flags: MessageFlags.Ephemeral as const };
   if (interaction.replied || interaction.deferred) {
     await interaction.followUp(payload).catch(() => null);
   } else {

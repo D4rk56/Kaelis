@@ -6,9 +6,18 @@ import {
   DEFAULT_LOG_ENABLED_EVENTS,
   prisma,
 } from '@bot/database';
-import { ApplicationCommandOptionType, ChannelType, Collection } from 'discord.js';
+import {
+  MessageFlags,
+  ApplicationCommandOptionType,
+  ApplicationIntegrationType,
+  ChannelType,
+  Collection,
+  GatewayIntentBits,
+  InteractionContextType,
+} from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BotClient } from './core/BotClient.js';
+import { applyCommandLocalizations, t } from './core/i18n.js';
 import { buildCommandsPayload } from './core/registerCommands.js';
 import { allModules } from './modules/index.js';
 import { evaluateMessageRules, SpamTracker } from './modules/automod/rules.js';
@@ -149,7 +158,7 @@ describe('Parité 1:1 Catalogue <-> Modules & Limites API Discord', () => {
     const userContexts = payload.filter((c) => c.type === 2);
     const messageContexts = payload.filter((c) => c.type === 3);
 
-    expect(slashCommands.length).toBe(65);
+    expect(slashCommands.length).toBe(66);
     expect(slashCommands.length).toBeLessThanOrEqual(100);
     expect(userContexts.length).toBe(2);
     expect(userContexts.length).toBeLessThanOrEqual(5);
@@ -223,7 +232,7 @@ describe('Module Communauté (/anniversaire, /sondage, /concours)', () => {
       } as never,
       new BotClient(),
     );
-    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ ephemeral: true }));
+    expect(reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
     expect(JSON.stringify(reply.mock.calls[0][0])).toContain('Date invalide');
   });
 
@@ -803,7 +812,7 @@ describe('Modules Sécurité (/captcha, /reglement), Signalements (/signaler) & 
       } as never,
       new BotClient(),
     );
-    expect(deferReply).toHaveBeenCalledWith({ ephemeral: true });
+    expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
     expect(editReply).toHaveBeenCalledTimes(1);
 
     const rroleBtn = rolesModule.buttons!.find((b) => b.customIdPrefix === 'rrole:')!;
@@ -829,7 +838,7 @@ describe('Modules Sécurité (/captcha, /reglement), Signalements (/signaler) & 
       } as never,
       new BotClient(),
     );
-    expect(rroleReply).toHaveBeenCalledWith(expect.objectContaining({ ephemeral: true }));
+    expect(rroleReply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
     expect(JSON.stringify(rroleReply.mock.calls[0][0])).toContain('Modification du rôle impossible');
   });
 });
@@ -1240,5 +1249,52 @@ describe('Modules M2 — Économie, Modération, Tickets & Bienvenue (Transactio
     ).toJSON();
     expect(overridden.title).toBe('Modifié Luna');
     expect(overridden.thumbnail?.url).toBe('https://cdn.discordapp.com/avatars/u99/logo.png');
+  });
+});
+
+describe('Conformité Discord Bot Guides (v10 / discord.js v14.18+)', () => {
+  it('configure allowedMentions sans @everyone/@here et les intents AutoMod sur BotClient', () => {
+    const client = new BotClient();
+    expect(client.options.allowedMentions).toEqual({
+      parse: ['users', 'roles'],
+      repliedUser: false,
+    });
+    expect(client.options.intents.has(GatewayIntentBits.AutoModerationConfiguration)).toBe(true);
+    expect(client.options.intents.has(GatewayIntentBits.AutoModerationExecution)).toBe(true);
+  });
+
+  it('injecte contexts Guild, integration_types GuildInstall et description_localizations via buildCommandsPayload', () => {
+    const client = buildRegisteredClient();
+    const payload = buildCommandsPayload(client);
+    expect(payload.length).toBeGreaterThan(0);
+
+    for (const cmd of payload) {
+      expect(cmd.contexts).toEqual([InteractionContextType.Guild]);
+      expect(cmd.integration_types).toEqual([ApplicationIntegrationType.GuildInstall]);
+    }
+
+    const aide = payload.find((c) => c.name === 'aide');
+    expect(aide).toBeDefined();
+    if (aide && 'description_localizations' in aide) {
+      expect(aide.description_localizations?.['en-US']).toBeTruthy();
+      expect(aide.description_localizations?.['en-GB']).toBeTruthy();
+    }
+    expect(aide?.name_localizations?.['en-US']).toBe('help');
+  });
+
+  it('sélectionne la langue via t() et applique les localisations via applyCommandLocalizations()', () => {
+    expect(t('fr', 'Bonjour', 'Hello')).toBe('Bonjour');
+    expect(t('en-US', 'Bonjour', 'Hello')).toBe('Hello');
+    expect(t('en-GB', 'Bonjour', 'Hello')).toBe('Hello');
+    expect(t(undefined, 'Bonjour', 'Hello')).toBe('Bonjour');
+
+    const localized = applyCommandLocalizations({
+      name: 'sondage',
+      description: 'Créer un sondage',
+    });
+    expect(localized.name_localizations?.['en-US']).toBe('poll');
+    if ('description_localizations' in localized) {
+      expect(localized.description_localizations?.['en-US']).toBeTruthy();
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -59,7 +60,7 @@ export const economyModule: BotModule = {
           const nextTs = Math.floor((profile.lastDaily.getTime() + 24 * 3600_000) / 1000);
           await interaction.reply({
             embeds: [errorEmbed('Déjà récupéré', `Revenez <t:${nextTs}:R> pour votre prochaine récompense.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -107,7 +108,7 @@ export const economyModule: BotModule = {
           const nextTs = Math.floor((profile.lastWork.getTime() + cooldownMs) / 1000);
           await interaction.reply({
             embeds: [errorEmbed('Un peu de repos !', `Vous pourrez retravailler <t:${nextTs}:R>.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -152,7 +153,7 @@ export const economyModule: BotModule = {
         const target = interaction.options.getUser('membre', true);
         const amount = interaction.options.getInteger('montant', true);
         if (target.id === interaction.user.id || target.bot) {
-          await interaction.reply({ embeds: [errorEmbed('Transfert impossible', 'Choisissez un autre membre.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Transfert impossible', 'Choisissez un autre membre.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -162,7 +163,7 @@ export const economyModule: BotModule = {
         if (amount < minTransfer) {
           await interaction.reply({
             embeds: [errorEmbed('Montant trop faible', `Le montant minimal de transfert est de **${minTransfer}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -190,7 +191,7 @@ export const economyModule: BotModule = {
         if (!ok) {
           await interaction.reply({
             embeds: [errorEmbed('Solde insuffisant', `Vous n’avez pas **${amount} ${config.currencyName}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -268,7 +269,7 @@ export const economyModule: BotModule = {
         });
 
         if (!item) {
-          await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}** n’existe.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}** n’existe.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -310,11 +311,11 @@ export const economyModule: BotModule = {
 
         if (!txResult.ok) {
           if (txResult.reason === 'OUT_OF_STOCK') {
-            await interaction.reply({ embeds: [errorEmbed('Rupture de stock', `L’article **${item.name}** n’est plus en stock.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rupture de stock', `L’article **${item.name}** n’est plus en stock.`)], flags: MessageFlags.Ephemeral });
           } else if (txResult.reason === 'INSUFFICIENT_BALANCE') {
-            await interaction.reply({ embeds: [errorEmbed('Solde insuffisant', `Cet article coûte **${item.price} ${config.currencyName}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Solde insuffisant', `Cet article coûte **${item.price} ${config.currencyName}**.`)], flags: MessageFlags.Ephemeral });
           } else {
-            await interaction.reply({ embeds: [errorEmbed('Article introuvable', 'Cet article n’est plus disponible.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Article introuvable', 'Cet article n’est plus disponible.')], flags: MessageFlags.Ephemeral });
           }
           return;
         }
@@ -345,7 +346,7 @@ export const economyModule: BotModule = {
         if (rows.length === 0) {
           await interaction.reply({
             embeds: [infoEmbed('Inventaire vide', target.id === interaction.user.id ? 'Visitez la `/boutique` pour obtenir vos premiers objets.' : `**${target.tag}** ne possède aucun objet.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -354,7 +355,7 @@ export const economyModule: BotModule = {
           .join('\n');
         await interaction.reply({
           embeds: [baseEmbed(COLORS.ECONOMY).setTitle(`🎒 Inventaire de ${target.username}`).setDescription(desc)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -389,7 +390,7 @@ export const economyModule: BotModule = {
         });
 
         if (!item) {
-          await interaction.reply({ embeds: [errorEmbed('Objet introuvable', `Aucun objet nommé **${name}** n’existe.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Objet introuvable', `Aucun objet nommé **${name}** n’existe.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -408,7 +409,7 @@ export const economyModule: BotModule = {
         if (!used) {
           await interaction.reply({
             embeds: [errorEmbed('Objet manquant', `Vous ne possédez pas **${item.name}** dans votre inventaire.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -484,7 +485,7 @@ export const economyModule: BotModule = {
         const channel = (interaction.options.getChannel('salon') ?? interaction.channel) as TextChannel | null;
 
         if (!channel || channel.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -515,7 +516,7 @@ export const economyModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Drop lancé', `Un coffre de **${amount} ${config.currencyName}** a été envoyé dans <#${channel.id}>.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -590,7 +591,7 @@ export const economyModule: BotModule = {
           const profile = await getOrCreateProfile(interaction.guild.id, target.id, target.tag);
           const newBal = Math.max(0, profile.balance + amount);
           await prisma.userProfile.update({ where: { id: profile.id }, data: { balance: newBal } });
-          await interaction.reply({ embeds: [successEmbed('Solde modifié', `Nouveau solde de **${target.tag}** : **${newBal}**.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Solde modifié', `Nouveau solde de **${target.tag}** : **${newBal}**.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -605,7 +606,7 @@ export const economyModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Article ajouté', `**${name}** est maintenant en vente à **${price}** (stock : ${stock === -1 ? 'illimité' : stock}).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -614,7 +615,7 @@ export const economyModule: BotModule = {
           const name = interaction.options.getString('nom', true).trim();
           const item = await prisma.shopItem.findFirst({ where: { guildId: interaction.guild.id, name } });
           if (!item) {
-            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           const price = interaction.options.getInteger('prix');
@@ -631,7 +632,7 @@ export const economyModule: BotModule = {
               ...(role ? { roleId: role.id } : {}),
             },
           });
-          await interaction.reply({ embeds: [successEmbed('Article modifié', `**${name}** a été mis à jour.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Article modifié', `**${name}** a été mis à jour.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -639,10 +640,10 @@ export const economyModule: BotModule = {
           const name = interaction.options.getString('nom', true).trim();
           const res = await prisma.shopItem.deleteMany({ where: { guildId: interaction.guild.id, name } });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Article supprimé', `**${name}** a été retiré de la boutique.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Article supprimé', `**${name}** a été retiré de la boutique.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -652,7 +653,7 @@ export const economyModule: BotModule = {
           const qty = interaction.options.getInteger('quantite') ?? 1;
           const item = await prisma.shopItem.findFirst({ where: { guildId: interaction.guild.id, name } });
           if (!item) {
-            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Article introuvable', `Aucun article nommé **${name}**.`)], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -662,13 +663,13 @@ export const economyModule: BotModule = {
               update: { quantity: { increment: qty } },
               create: { guildId: interaction.guild.id, userId: target.id, itemId: item.id, quantity: qty },
             });
-            await interaction.reply({ embeds: [successEmbed('Objet donné', `**${qty}× ${item.name}** donné(s) à **${target.tag}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Objet donné', `**${qty}× ${item.name}** donné(s) à **${target.tag}**.`)], flags: MessageFlags.Ephemeral });
           } else {
             const inv = await prisma.userInventory.findUnique({
               where: { guildId_userId_itemId: { guildId: interaction.guild.id, userId: target.id, itemId: item.id } },
             });
             if (!inv || inv.quantity <= 0) {
-              await interaction.reply({ embeds: [errorEmbed('Absent', `**${target.tag}** ne possède pas **${item.name}**.`)], ephemeral: true });
+              await interaction.reply({ embeds: [errorEmbed('Absent', `**${target.tag}** ne possède pas **${item.name}**.`)], flags: MessageFlags.Ephemeral });
               return;
             }
             const nextQty = Math.max(0, inv.quantity - qty);
@@ -677,7 +678,7 @@ export const economyModule: BotModule = {
             } else {
               await prisma.userInventory.update({ where: { id: inv.id }, data: { quantity: nextQty } });
             }
-            await interaction.reply({ embeds: [successEmbed('Objet retiré', `**${item.name}** retiré de l’inventaire de **${target.tag}**.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Objet retiré', `**${item.name}** retiré de l’inventaire de **${target.tag}**.`)], flags: MessageFlags.Ephemeral });
           }
           return;
         }
@@ -689,13 +690,13 @@ export const economyModule: BotModule = {
               where: { guildId: interaction.guild.id, userId: target.id },
               data: { balance: 100, dailyStreak: 0, lastDaily: null, lastWork: null },
             });
-            await interaction.reply({ embeds: [successEmbed('Solde réinitialisé', `L’économie de **${target.tag}** a été réinitialisée.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Solde réinitialisé', `L’économie de **${target.tag}** a été réinitialisée.`)], flags: MessageFlags.Ephemeral });
           } else {
             await prisma.userProfile.updateMany({
               where: { guildId: interaction.guild.id },
               data: { balance: 100, dailyStreak: 0, lastDaily: null, lastWork: null },
             });
-            await interaction.reply({ embeds: [successEmbed('Économie réinitialisée', 'Tous les soldes du serveur ont été remis à 100 crédits.')], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Économie réinitialisée', 'Tous les soldes du serveur ont été remis à 100 crédits.')], flags: MessageFlags.Ephemeral });
           }
         }
       },
@@ -709,7 +710,7 @@ export const economyModule: BotModule = {
         const dropId = interaction.customId.slice('drop:'.length);
         const drop = activeDrops.get(dropId);
         if (!drop || drop.claimedBy) {
-          await interaction.reply({ embeds: [errorEmbed('Trop tard !', 'Ce coffre a déjà été récupéré.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Trop tard !', 'Ce coffre a déjà été récupéré.')], flags: MessageFlags.Ephemeral });
           return;
         }
 

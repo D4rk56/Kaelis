@@ -1,5 +1,6 @@
 import { parseModuleSettings, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -111,7 +112,7 @@ export const levelsModule: BotModule = {
           embeds: [
             successEmbed('Récompense enregistrée', `Les membres atteignant le **niveau ${level}** recevront le rôle <@&${role.id}>.`),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -188,7 +189,7 @@ export const levelsModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('XP mis à jour', `**${target.tag}** possède désormais **${newXp.toLocaleString('fr-FR')} XP** (Niveau **${level}**).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -204,7 +205,7 @@ export const levelsModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Niveau défini', `**${target.tag}** est maintenant au **niveau ${targetLevel}** (${newXp.toLocaleString('fr-FR')} XP).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -216,13 +217,13 @@ export const levelsModule: BotModule = {
               where: { guildId: interaction.guild.id, userId: target.id },
               data: { xp: 0, level: 0, voiceMinutes: 0 },
             });
-            await interaction.reply({ embeds: [successEmbed('XP réinitialisé', `L’XP de **${target.tag}** a été remis à zéro.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('XP réinitialisé', `L’XP de **${target.tag}** a été remis à zéro.`)], flags: MessageFlags.Ephemeral });
           } else {
             await prisma.userProfile.updateMany({
               where: { guildId: interaction.guild.id },
               data: { xp: 0, level: 0, voiceMinutes: 0 },
             });
-            await interaction.reply({ embeds: [successEmbed('Classement réinitialisé', 'L’XP de tous les membres du serveur a été remis à zéro.')], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Classement réinitialisé', 'L’XP de tous les membres du serveur a été remis à zéro.')], flags: MessageFlags.Ephemeral });
           }
           return;
         }
@@ -233,11 +234,11 @@ export const levelsModule: BotModule = {
             orderBy: { level: 'asc' },
           });
           if (rewards.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Aucune récompense', 'Utilisez `/recompense-niveau` pour configurer un palier.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Aucune récompense', 'Utilisez `/recompense-niveau` pour configurer un palier.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const desc = rewards.map((r) => `• Niveau **${r.level}** → <@&${r.roleId}>`).join('\n');
-          await interaction.reply({ embeds: [infoEmbed('Récompenses de niveaux', desc)], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('Récompenses de niveaux', desc)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -247,10 +248,10 @@ export const levelsModule: BotModule = {
             where: { guildId: interaction.guild.id, level },
           });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune récompense pour le niveau ${level}.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune récompense pour le niveau ${level}.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Récompense supprimée', `Le palier niveau **${level}** a été retiré.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Récompense supprimée', `Le palier niveau **${level}** a été retiré.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -267,7 +268,7 @@ export const levelsModule: BotModule = {
                 channel ? `Les montées de niveau seront annoncées dans <#${channel.id}>.` : 'Les montées de niveau seront annoncées dans le salon du message.',
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -280,7 +281,7 @@ export const levelsModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Multiplicateur mis à jour', `Le multiplicateur d’XP est désormais de **×${val}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
       },

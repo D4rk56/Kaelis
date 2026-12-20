@@ -1,10 +1,12 @@
 import { parseJsonArray, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
   PermissionFlagsBits,
+  PollLayoutType,
   SlashCommandBuilder,
   type Client,
   type GuildMember,
@@ -84,7 +86,7 @@ export const communityModule: BotModule = {
             take: 15,
           });
           if (active.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Concours actifs', 'Aucun concours en cours actuellement.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Concours actifs', 'Aucun concours en cours actuellement.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = active.map((gw) => {
@@ -92,7 +94,7 @@ export const communityModule: BotModule = {
             const ts = Math.floor(gw.endsAt.getTime() / 1000);
             return `• **${gw.prize}** (${gw.winnerCount} gagnant(s)) — **${count}** participant(s) • Fin <t:${ts}:R> • ID : \`${gw.messageId}\``;
           });
-          await interaction.reply({ embeds: [infoEmbed('🎉 Concours actifs', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('🎉 Concours actifs', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -100,15 +102,15 @@ export const communityModule: BotModule = {
           const msgId = interaction.options.getString('message_id', true).trim();
           const gw = await prisma.giveaway.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!gw) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (gw.ended) {
-            await interaction.reply({ embeds: [infoEmbed('Déjà terminé', 'Ce concours est déjà terminé.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Déjà terminé', 'Ce concours est déjà terminé.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await endGiveaway(client, gw.id, dmWinners);
-          await interaction.reply({ embeds: [successEmbed('Concours terminé', 'Le tirage au sort a été effectué !')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Concours terminé', 'Le tirage au sort a été effectué !')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -116,19 +118,19 @@ export const communityModule: BotModule = {
           const msgId = interaction.options.getString('message_id', true).trim();
           const gw = await prisma.giveaway.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!gw) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (!gw.ended) {
             await interaction.reply({
               embeds: [errorEmbed('Concours en cours', 'Utilisez `/concours terminer` avant de relancer un tirage.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
           const participants = parseJsonArray<string>(gw.participants);
           if (participants.length === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Aucun participant', 'Personne n’a participé à ce concours.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Aucun participant', 'Personne n’a participé à ce concours.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const winner = participants[Math.floor(Math.random() * participants.length)];
@@ -149,7 +151,7 @@ export const communityModule: BotModule = {
               })
               .catch(() => null);
           }
-          await interaction.reply({ embeds: [successEmbed('Tirage relancé', `<@${winner}> a été sélectionné.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Tirage relancé', `<@${winner}> a été sélectionné.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -206,7 +208,7 @@ export const communityModule: BotModule = {
         const timer = setTimeout(() => void endGiveaway(client, gw.id, dmWinners), Math.min(minutes * 60_000, 2_147_483_647));
         if (typeof timer.unref === 'function') timer.unref();
 
-        await interaction.reply({ embeds: [successEmbed('Concours lancé !', `Le concours pour **${prize}** est en ligne.`)], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Concours lancé !', `Le concours pour **${prize}** est en ligne.`)], flags: MessageFlags.Ephemeral });
       },
     },
 
@@ -275,7 +277,7 @@ export const communityModule: BotModule = {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
             await interaction.reply({
               embeds: [errorEmbed('Permission refusée', 'La permission **Gérer le serveur** est requise.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -286,7 +288,7 @@ export const communityModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Suggestions configurées', `Les suggestions seront publiées dans <#${salon.id}>.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -302,7 +304,7 @@ export const communityModule: BotModule = {
             take: 15,
           });
           if (list.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Suggestions', 'Aucune suggestion trouvée.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Suggestions', 'Aucune suggestion trouvée.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = list.map((s) => {
@@ -312,7 +314,7 @@ export const communityModule: BotModule = {
             const label = s.title ? `**${s.title}**` : s.content.slice(0, 60);
             return `${icon} ${label} — 👍 ${up} / 👎 ${down} • ID \`${s.messageId}\``;
           });
-          await interaction.reply({ embeds: [infoEmbed('💡 Suggestions récentes', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('💡 Suggestions récentes', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -327,7 +329,7 @@ export const communityModule: BotModule = {
             staffRoles.some((rid) => memberRoles.includes(rid));
 
           if (!isStaff) {
-            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Réservé au staff.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Réservé au staff.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -337,7 +339,7 @@ export const communityModule: BotModule = {
 
           const sug = await prisma.suggestion.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!sug) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucune suggestion trouvée avec cet ID.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucune suggestion trouvée avec cet ID.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -356,7 +358,7 @@ export const communityModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Suggestion mise à jour', `La suggestion \`${msgId}\` est maintenant **${status}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -402,7 +404,7 @@ export const communityModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Suggestion envoyée', `Votre idée a été publiée dans <#${targetChannel.id}> !`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -445,7 +447,7 @@ export const communityModule: BotModule = {
           if (!formatted) {
             await interaction.reply({
               embeds: [errorEmbed('Date invalide', `La date **${String(jourNum).padStart(2, '0')}/${String(moisNum).padStart(2, '0')}** n’existe pas dans le calendrier.`)],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -457,7 +459,7 @@ export const communityModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Anniversaire enregistré', `Votre anniversaire est fixé au **${formatted.replace('-', '/')}** 🎂`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -465,14 +467,14 @@ export const communityModule: BotModule = {
         if (sub === 'supprimer') {
           const profile = await getOrCreateProfile(interaction.guild.id, interaction.user.id, interaction.user.tag);
           if (!profile.birthday) {
-            await interaction.reply({ embeds: [infoEmbed('Aucun anniversaire', 'Vous n’avez aucun anniversaire enregistré.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Aucun anniversaire', 'Vous n’avez aucun anniversaire enregistré.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await prisma.userProfile.update({
             where: { id: profile.id },
             data: { birthday: null },
           });
-          await interaction.reply({ embeds: [successEmbed('Anniversaire supprimé', 'Votre date d’anniversaire a été effacée.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Anniversaire supprimé', 'Votre date d’anniversaire a été effacée.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -480,7 +482,7 @@ export const communityModule: BotModule = {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
             await interaction.reply({
               embeds: [errorEmbed('Permission refusée', 'La permission **Gérer le serveur** est requise.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -492,7 +494,7 @@ export const communityModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Anniversaires configurés', `Les anniversaires seront souhaités dans <#${salon.id}>.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -536,7 +538,8 @@ export const communityModule: BotModule = {
               opt.setName('duree_minutes').setDescription('Durée en minutes (0 = illimité)').setMinValue(0).setMaxValue(43200),
             )
             .addBooleanOption((opt) => opt.setName('choix_multiples').setDescription('Autoriser plusieurs choix ?'))
-            .addBooleanOption((opt) => opt.setName('anonyme').setDescription('Sondage anonyme ?')),
+            .addBooleanOption((opt) => opt.setName('anonyme').setDescription('Sondage anonyme ?'))
+            .addBooleanOption((opt) => opt.setName('natif').setDescription('Utiliser un sondage natif Discord ?')),
         )
         .addSubcommand((sub) =>
           sub
@@ -558,13 +561,13 @@ export const communityModule: BotModule = {
           const msgId = interaction.options.getString('message_id', true).trim();
           const poll = await prisma.poll.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!poll) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (poll.authorId !== interaction.user.id && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
             await interaction.reply({
               embeds: [errorEmbed('Permission refusée', 'Seul l’auteur ou un modérateur peut clôturer ce sondage.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -573,7 +576,7 @@ export const communityModule: BotModule = {
             data: { ended: true },
           });
           if (claimed.count === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Déjà clôturé', 'Ce sondage est déjà terminé.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Déjà clôturé', 'Ce sondage est déjà terminé.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const options = parseJsonArray<PollOption>(poll.options);
@@ -593,7 +596,7 @@ export const communityModule: BotModule = {
             const msg = await ch.messages.fetch(poll.messageId).catch(() => null);
             await msg?.edit({ embeds: [finalEmbed], components: [] }).catch(() => null);
           }
-          await interaction.reply({ embeds: [successEmbed('Sondage clôturé', 'Les résultats finaux ont été publiés.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Sondage clôturé', 'Les résultats finaux ont été publiés.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -601,7 +604,7 @@ export const communityModule: BotModule = {
           const msgId = interaction.options.getString('message_id', true).trim();
           const poll = await prisma.poll.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!poll) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const options = parseJsonArray<PollOption>(poll.options);
@@ -625,7 +628,7 @@ export const communityModule: BotModule = {
               .join('\n');
             embed.addFields({ name: 'Détail des votants', value: details.slice(0, 1024) });
           }
-          await interaction.reply({ embeds: [embed], ephemeral: true });
+          await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -635,7 +638,7 @@ export const communityModule: BotModule = {
         if (labels.length < 2) {
           await interaction.reply({
             embeds: [errorEmbed('Options insuffisantes', 'Fournissez au moins **2** choix séparés par `|` (ex: `Oui | Non`).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -644,6 +647,25 @@ export const communityModule: BotModule = {
         const durationMinutes = interaction.options.getInteger('duree_minutes') ?? defaultDuration;
         const allowMultiple = interaction.options.getBoolean('choix_multiples') ?? false;
         const anonymous = interaction.options.getBoolean('anonyme') ?? false;
+        const useNative = interaction.options.getBoolean('natif') ?? false;
+
+        if (useNative) {
+          const durationHours = Math.min(768, Math.max(1, Math.round((durationMinutes > 0 ? durationMinutes : 1440) / 60)));
+          await interaction.channel.send({
+            poll: {
+              question: { text: question.slice(0, 300) },
+              answers: labels.slice(0, 10).map((label) => ({ text: label.slice(0, 55) })),
+              duration: durationHours,
+              allowMultiselect: allowMultiple,
+              layoutType: PollLayoutType.Default,
+            },
+          });
+          await interaction.reply({
+            embeds: [successEmbed('Sondage natif créé', `Le sondage natif Discord a été publié (durée : **${durationHours}h**).`)],
+            flags: MessageFlags.Ephemeral,
+          });
+          return;
+        }
 
         const endsAt = durationMinutes > 0 ? new Date(Date.now() + durationMinutes * 60_000) : null;
         const options: PollOption[] = labels.map((label, idx) => ({ id: String(idx), label }));
@@ -690,7 +712,7 @@ export const communityModule: BotModule = {
           },
         });
 
-        await interaction.reply({ embeds: [successEmbed('Sondage publié', 'Le sondage interactif est en ligne !')], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Sondage publié', 'Le sondage interactif est en ligne !')], flags: MessageFlags.Ephemeral });
       },
     },
   ],
@@ -748,7 +770,7 @@ export const communityModule: BotModule = {
         if (!result.ok) {
           await interaction.reply({
             embeds: [result.info ? infoEmbed(result.title, result.reason) : errorEmbed(result.title, result.reason)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -786,7 +808,7 @@ export const communityModule: BotModule = {
             : [...downvotes, interaction.user.id];
         } else if (action === 'approve' || action === 'deny') {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Réservé à la modération.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Réservé à la modération.')], flags: MessageFlags.Ephemeral });
             return;
           }
           status = action === 'approve' ? 'APPROVED' : 'DENIED';
@@ -825,7 +847,7 @@ export const communityModule: BotModule = {
         });
 
         if (!result.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Sondage indisponible', result.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Sondage indisponible', result.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 

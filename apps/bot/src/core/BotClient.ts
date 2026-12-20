@@ -113,8 +113,14 @@ export class BotClient extends Client {
         GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.GuildModeration,
         GatewayIntentBits.GuildMessageReactions,
+        GatewayIntentBits.AutoModerationConfiguration,
+        GatewayIntentBits.AutoModerationExecution,
       ],
       partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User],
+      allowedMentions: {
+        parse: ['users', 'roles'],
+        repliedUser: false,
+      },
     });
   }
 

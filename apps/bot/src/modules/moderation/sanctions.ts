@@ -1,5 +1,6 @@
 import { prisma } from '@bot/database';
 import {
+  MessageFlags,
   AttachmentBuilder,
   ChannelType,
   PermissionFlagsBits,
@@ -55,20 +56,20 @@ export const moderationCommands: SlashCommand[] = [
         if (!durationMs) {
           await interaction.reply({
             embeds: [errorEmbed('Durée invalide', 'Format attendu : `30m`, `12h`, `7d`, `2w` (entre 1 min et 365 jours).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
       }
 
       if (target.id === interaction.user.id) {
-        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous bannir vous-même.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous bannir vous-même.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
       const member = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (member && !member.bannable) {
-        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas bannir ce membre (rôle trop élevé).')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas bannir ce membre (rôle trop élevé).')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -147,7 +148,7 @@ export const moderationCommands: SlashCommand[] = [
       if (!SNOWFLAKE_RE.test(userId)) {
         await interaction.reply({
           embeds: [errorEmbed('Identifiant invalide', 'Veuillez fournir un identifiant Discord numérique valide (17 à 20 chiffres).')],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }
@@ -182,7 +183,7 @@ export const moderationCommands: SlashCommand[] = [
       } catch {
         await interaction.reply({
           embeds: [errorEmbed('Débannissement impossible', 'Cet identifiant est introuvable dans la liste des bans.')],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       }
     },
@@ -207,7 +208,7 @@ export const moderationCommands: SlashCommand[] = [
 
       const member = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!member || !member.kickable) {
-        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas expulser ce membre.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas expulser ce membre.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -276,7 +277,7 @@ export const moderationCommands: SlashCommand[] = [
         if (!parsed) {
           await interaction.reply({
             embeds: [errorEmbed('Durée invalide', 'Format attendu : `30s`, `15m`, `2h`, `7d` (max 28 jours pour un timeout Discord).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -293,7 +294,7 @@ export const moderationCommands: SlashCommand[] = [
 
       const member = await interaction.guild.members.fetch(target.id).catch(() => null);
       if (!member || !member.moderatable) {
-        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas exclure ce membre.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Je ne peux pas exclure ce membre.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -466,7 +467,7 @@ export const moderationCommands: SlashCommand[] = [
         if (res.count === 0) {
           await interaction.reply({
             embeds: [errorEmbed('Introuvable', `Aucun avertissement \`${deleteId}\` trouvé pour **${target.tag}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -538,7 +539,7 @@ export const moderationCommands: SlashCommand[] = [
       .addBooleanOption((opt) => opt.setName('liens_seulement').setDescription('Supprimer uniquement les messages contenant un lien')),
     async execute(interaction, _client, ctx) {
       if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) {
-        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Utilisez cette commande dans un salon textuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Utilisez cette commande dans un salon textuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -571,7 +572,7 @@ export const moderationCommands: SlashCommand[] = [
       if (matching.length === 0) {
         await interaction.reply({
           embeds: [warningEmbed('Aucun message supprimé', 'Aucun message récent (< 14 jours) ne correspond aux critères.')],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }
@@ -599,7 +600,7 @@ export const moderationCommands: SlashCommand[] = [
       const capNote = requestedAmount > maxMessages ? `\n*(Plafonné à **${maxMessages}** selon la configuration du serveur.)*` : '';
       await interaction.reply({
         embeds: [successEmbed('Messages supprimés', `**${deleted.size}** message(s) ont été effacés.${capNote}`)],
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     },
   },
@@ -618,7 +619,7 @@ export const moderationCommands: SlashCommand[] = [
       if (!interaction.guild) return;
       const targetChannel = (interaction.options.getChannel('salon') ?? interaction.channel) as TextChannel | null;
       if (!targetChannel || targetChannel.type !== ChannelType.GuildText) {
-        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
       const targetRole = (interaction.options.getRole('role') as Role | null) ?? interaction.guild.roles.everyone;
@@ -659,7 +660,7 @@ export const moderationCommands: SlashCommand[] = [
       if (!interaction.guild) return;
       const targetChannel = (interaction.options.getChannel('salon') ?? interaction.channel) as TextChannel | null;
       if (!targetChannel || targetChannel.type !== ChannelType.GuildText) {
-        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
       const targetRole = (interaction.options.getRole('role') as Role | null) ?? interaction.guild.roles.everyone;
@@ -696,7 +697,7 @@ export const moderationCommands: SlashCommand[] = [
       if (!interaction.guild) return;
       const targetChannel = (interaction.options.getChannel('salon') ?? interaction.channel) as TextChannel | null;
       if (!targetChannel || targetChannel.type !== ChannelType.GuildText) {
-        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
       const seconds = interaction.options.getInteger('secondes', true);
@@ -774,7 +775,7 @@ export const moderationCommands: SlashCommand[] = [
         });
         await interaction.reply({
           embeds: [successEmbed('Note ajoutée', `Note \`${note.id}\` ajoutée au dossier de **${target.tag}**.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }
@@ -787,13 +788,13 @@ export const moderationCommands: SlashCommand[] = [
           take: 20,
         });
         if (notes.length === 0) {
-          await interaction.reply({ embeds: [infoEmbed('Aucune note', `Aucune note enregistrée pour **${target.tag}**.`)], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('Aucune note', `Aucune note enregistrée pour **${target.tag}**.`)], flags: MessageFlags.Ephemeral });
           return;
         }
         const desc = notes
           .map((n, i) => `**${i + 1}.** ${n.content}\n   └ ID \`${n.id}\` • Par <@${n.moderatorId}> • <t:${Math.floor(n.createdAt.getTime() / 1000)}:R>`)
           .join('\n\n');
-        await interaction.reply({ embeds: [infoEmbed(`Notes de ${target.tag} (${notes.length})`, desc)], ephemeral: true });
+        await interaction.reply({ embeds: [infoEmbed(`Notes de ${target.tag} (${notes.length})`, desc)], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -803,10 +804,10 @@ export const moderationCommands: SlashCommand[] = [
           where: { id, guildId: interaction.guild.id },
         });
         if (res.count === 0) {
-          await interaction.reply({ embeds: [errorEmbed('Note introuvable', `Aucune note avec l’ID \`${id}\`.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Note introuvable', `Aucune note avec l’ID \`${id}\`.`)], flags: MessageFlags.Ephemeral });
           return;
         }
-        await interaction.reply({ embeds: [successEmbed('Note supprimée', `La note \`${id}\` a été supprimée.`)], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Note supprimée', `La note \`${id}\` a été supprimée.`)], flags: MessageFlags.Ephemeral });
       }
     },
   },
@@ -876,7 +877,7 @@ export const moderationCommands: SlashCommand[] = [
           await interaction.reply({
             embeds: [successEmbed('Export JSON prêt', `Casier de **${target.tag}** exporté.`)],
             files: [file],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -898,7 +899,7 @@ export const moderationCommands: SlashCommand[] = [
         await interaction.reply({
           embeds: [successEmbed('Export texte prêt', `Casier de **${target.tag}** exporté.`)],
           files: [file],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
         return;
       }
@@ -923,7 +924,7 @@ export const moderationCommands: SlashCommand[] = [
         embed.addFields({ name: '🛡️ Historique sanctions', value: val || 'Aucune', inline: false });
       }
 
-      await interaction.reply({ embeds: [embed], ephemeral: true });
+      await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
     },
   },
 ];

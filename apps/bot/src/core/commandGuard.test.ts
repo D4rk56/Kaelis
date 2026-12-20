@@ -1,5 +1,5 @@
 import type { GuildCommandConfig, GuildConfig } from '@bot/database';
-import { ChannelType, PermissionFlagsBits } from 'discord.js';
+import { MessageFlags, ChannelType, PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it, vi } from 'vitest';
 import { BotClient, type SlashCommand } from './BotClient.js';
 import {
@@ -181,7 +181,7 @@ describe('commandGuard — Slash commands, Autocomplete, Components & Context Me
     });
     expect(allowedSolde).toBe(false);
     expect(soldeCmd.execute).not.toHaveBeenCalled();
-    expect(soldeInteraction.reply).toHaveBeenCalledWith(expect.objectContaining({ ephemeral: true }));
+    expect(soldeInteraction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
 
     // /config and /aide remain accessible even when modUtilities is disabled
     const configCmd = makeFakeCommand('config', 'Utilitaires');
@@ -215,7 +215,7 @@ describe('commandGuard — Slash commands, Autocomplete, Components & Context Me
     });
     expect(allowed).toBe(false);
     expect(banCmd.execute).not.toHaveBeenCalled();
-    expect(banInteraction.reply).toHaveBeenCalledWith(expect.objectContaining({ ephemeral: true }));
+    expect(banInteraction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
   });
 
   it('enforces blockedChannelIds and allowedChannelIds including parent thread channels', async () => {
@@ -354,7 +354,7 @@ describe('commandGuard — Slash commands, Autocomplete, Components & Context Me
     const int2 = makeMockChatInteraction({ userId: 'u1' });
     expect(await executeCommandWithGuards(int2 as never, cmd, client, deps)).toBe(false);
     expect(cmd.execute).toHaveBeenCalledTimes(1);
-    expect(int2.reply).toHaveBeenCalledWith(expect.objectContaining({ ephemeral: true }));
+    expect(int2.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
 
     // Different user is not blocked
     const intOther = makeMockChatInteraction({ userId: 'u2' });

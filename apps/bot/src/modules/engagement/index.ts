@@ -1,5 +1,6 @@
 import { parseModuleSettings, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ChannelType,
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -43,7 +44,7 @@ export const engagementModule: BotModule = {
 
         if (sub === 'configurer') {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const salon = interaction.options.getChannel('salon', true);
@@ -73,14 +74,14 @@ export const engagementModule: BotModule = {
                 `Salon : <#${salon.id}>\nCompteur actuel : **${existing?.currentNumber ?? 0}** (prochain : **${(existing?.currentNumber ?? 0) + 1}**)`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         if (sub === 'reinitialiser') {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await prisma.infiniteRoadState.upsert({
@@ -88,7 +89,7 @@ export const engagementModule: BotModule = {
             update: { currentNumber: 0, lastUserId: null },
             create: { guildId: interaction.guild.id, currentNumber: 0 },
           });
-          await interaction.reply({ embeds: [successEmbed('Compteur réinitialisé', 'Le prochain nombre attendu est **1**.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Compteur réinitialisé', 'Le prochain nombre attendu est **1**.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -96,7 +97,7 @@ export const engagementModule: BotModule = {
         if (!state || !state.channelId) {
           await interaction.reply({
             embeds: [infoEmbed('Route de l’Infini', 'Non configurée. Utilisez `/route-infini configurer` pour définir un salon.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -176,7 +177,7 @@ export const engagementModule: BotModule = {
 
         if (sub === 'configurer') {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
-            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Permission **Gérer le serveur** requise.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const day = interaction.options.getInteger('jour', true);
@@ -187,11 +188,11 @@ export const engagementModule: BotModule = {
           const message = interaction.options.getString('message');
 
           if (rewardType === 'ROLE' && !role) {
-            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Précisez un rôle pour le type ROLE.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Précisez un rôle pour le type ROLE.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (rewardType === 'ITEM' && !itemName) {
-            await interaction.reply({ embeds: [errorEmbed('Objet requis', 'Précisez le nom de l’objet pour le type ITEM.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Objet requis', 'Précisez le nom de l’objet pour le type ITEM.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -211,7 +212,7 @@ export const engagementModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Case configurée', `La récompense du **${day} décembre** (\`${rewardType}\`) a été enregistrée.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -234,7 +235,7 @@ export const engagementModule: BotModule = {
                 `${grid}\n\n**Cases ouvertes :** ${claims.length} / 25 • **Récompenses personnalisées :** ${rewards.length}`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -243,7 +244,7 @@ export const engagementModule: BotModule = {
         const reqDay = interaction.options.getInteger('jour');
         const resolved = resolveAdventDay(reqDay);
         if (!resolved.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Calendrier de l’Avent', resolved.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Calendrier de l’Avent', resolved.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -260,7 +261,7 @@ export const engagementModule: BotModule = {
         if (existing) {
           await interaction.reply({
             embeds: [infoEmbed('Case déjà ouverte', `Vous avez déjà ouvert la case du **${resolved.day} décembre ${resolved.year}** !`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -341,7 +342,7 @@ export const engagementModule: BotModule = {
             where: { id: interaction.guild.id },
             data: { starboardChannelId: null },
           });
-          await interaction.reply({ embeds: [successEmbed('Starboard désactivé', 'Aucun message ne sera plus mis en avant.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Starboard désactivé', 'Aucun message ne sera plus mis en avant.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -359,7 +360,7 @@ export const engagementModule: BotModule = {
                 ].join('\n'),
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -388,7 +389,7 @@ export const engagementModule: BotModule = {
               `Salon : <#${salon.id}>\nSeuil : **${seuil}** ${emoji}`,
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },

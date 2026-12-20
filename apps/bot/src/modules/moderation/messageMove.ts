@@ -1,4 +1,5 @@
 import {
+  MessageFlags,
   ActionRowBuilder,
   ApplicationCommandType,
   ChannelSelectMenuBuilder,
@@ -82,7 +83,7 @@ export const messageMoveCommands: SlashCommand[] = [
       ),
     async execute(interaction, _client, ctx) {
       if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) {
-        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Utilisez cette commande dans un salon textuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Utilisez cette commande dans un salon textuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
@@ -95,11 +96,11 @@ export const messageMoveCommands: SlashCommand[] = [
       const filterUser = interaction.options.getUser('filtre_membre');
 
       if (targetChannel.id === interaction.channelId) {
-        await interaction.reply({ embeds: [errorEmbed('Salon identique', 'Choisissez un salon différent du salon actuel.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon identique', 'Choisissez un salon différent du salon actuel.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
-      await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
       const fetched = await (interaction.channel as TextChannel).messages.fetch({ limit: filterUser ? 100 : count });
       const filtered = [...fetched.values()]
@@ -166,7 +167,7 @@ export const messageMoveContextMenus: ContextMenuCommand[] = [
           ),
         ],
         components: [select],
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
     },
   },
@@ -181,11 +182,11 @@ export const messageMoveSelectMenus: SelectMenuHandler[] = [
       const targetChannelId = interaction.values[0];
 
       if (sourceChannelId === targetChannelId) {
-        await interaction.reply({ embeds: [errorEmbed('Salon identique', 'Le message est déjà dans ce salon.')], ephemeral: true });
+        await interaction.reply({ embeds: [errorEmbed('Salon identique', 'Le message est déjà dans ce salon.')], flags: MessageFlags.Ephemeral });
         return;
       }
 
-      await interaction.deferReply({ ephemeral: true });
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
       const sourceChannel = await interaction.guild.channels.fetch(sourceChannelId).catch(() => null);
       const targetChannel = await interaction.guild.channels.fetch(targetChannelId).catch(() => null);

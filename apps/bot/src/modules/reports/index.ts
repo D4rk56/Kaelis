@@ -1,5 +1,6 @@
 import { parseJsonArray, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ApplicationCommandType,
   ButtonBuilder,
@@ -205,7 +206,7 @@ export const reportsModule: BotModule = {
           const image = interaction.options.getAttachment('image');
 
           if (target.id === interaction.user.id) {
-            await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous signaler vous-même.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous signaler vous-même.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -229,7 +230,7 @@ export const reportsModule: BotModule = {
                 `Votre signalement (#${report.id.slice(-6).toUpperCase()}) concernant **${target.tag}** a été transmis à la modération.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -241,7 +242,7 @@ export const reportsModule: BotModule = {
         if (!SNOWFLAKE_RE.test(msgId)) {
           await interaction.reply({
             embeds: [errorEmbed('Identifiant invalide', 'Veuillez fournir un ID de message Discord valide.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -251,7 +252,7 @@ export const reportsModule: BotModule = {
         if (!msg) {
           await interaction.reply({
             embeds: [errorEmbed('Message introuvable', 'Aucun message avec cet ID dans ce salon.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -277,7 +278,7 @@ export const reportsModule: BotModule = {
               `Votre signalement (#${report.id.slice(-6).toUpperCase()}) a été transmis à la modération.`,
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -310,7 +311,7 @@ export const reportsModule: BotModule = {
         if (!interaction.guild || !interaction.isUserContextMenuCommand()) return;
         const targetUser = interaction.targetUser;
         if (targetUser.id === interaction.user.id) {
-          await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous signaler vous-même.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Action impossible', 'Vous ne pouvez pas vous signaler vous-même.')], flags: MessageFlags.Ephemeral });
           return;
         }
         const modal = new ModalBuilder()
@@ -353,7 +354,7 @@ export const reportsModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Message signalé', `Signalement #${report.id.slice(-6).toUpperCase()} transmis au staff.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -378,7 +379,7 @@ export const reportsModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Utilisateur signalé', `Signalement #${report.id.slice(-6).toUpperCase()} transmis au staff.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -398,14 +399,14 @@ export const reportsModule: BotModule = {
         if (!isReportStaff(member, staffRoles)) {
           await interaction.reply({
             embeds: [errorEmbed('Permission refusée', 'Seuls les membres du staff peuvent traiter les signalements.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         const report = await prisma.report.findUnique({ where: { id: reportId } });
         if (!report || report.guildId !== interaction.guild.id) {
-          await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Ce signalement n’existe plus.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Ce signalement n’existe plus.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -481,14 +482,14 @@ export const reportsModule: BotModule = {
           });
           await interaction.followUp({
             embeds: [modEmbed('Sanction appliquée', `<@${report.targetUserId}> a reçu un avertissement et une exclusion de 1h.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         if (action === 'ticket') {
           if (!config.modTickets) {
-            await interaction.reply({ embeds: [errorEmbed('Tickets désactivés', 'Le module Tickets est désactivé.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Tickets désactivés', 'Le module Tickets est désactivé.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -538,7 +539,7 @@ export const reportsModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Ticket ouvert', `Salon créé : <#${channel.id}>`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
       },

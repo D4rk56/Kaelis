@@ -1,5 +1,6 @@
 import { parseJsonArray, parseLogEnabledEvents, prisma, type LogEventKey } from '@bot/database';
 import {
+  MessageFlags,
   ChannelType,
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -121,7 +122,7 @@ export const logsModule: BotModule = {
           if (couleur && !/^#?[0-9a-fA-F]{6}$/.test(couleur)) {
             await interaction.reply({
               embeds: [errorEmbed('Couleur invalide', 'Utilisez un format hexadécimal valide, ex: `#5865F2`.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -135,7 +136,7 @@ export const logsModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Logs configurés', 'Les paramètres de journalisation ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -153,13 +154,13 @@ export const logsModule: BotModule = {
                   ignored.length ? ignored.map((id) => `<#${id}>`).join(', ') : 'Aucun salon ignoré.',
                 ),
               ],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
           if (!salon) {
-            await interaction.reply({ embeds: [errorEmbed('Salon requis', 'Sélectionnez un salon.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Salon requis', 'Sélectionnez un salon.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -171,7 +172,7 @@ export const logsModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Salons ignorés mis à jour', `<#${salon.id}> a été ${action === 'ADD' ? 'ignoré' : 'réactivé'}.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -188,7 +189,7 @@ export const logsModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Événement mis à jour', `La journalisation de \`${type}\` est maintenant **${actif ? 'activée' : 'désactivée'}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -212,7 +213,7 @@ export const logsModule: BotModule = {
               ].join('\n'),
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },

@@ -1,5 +1,15 @@
 import { parseAutomodConfig, parseModuleSettings, prisma } from '@bot/database';
-import { PermissionFlagsBits, SlashCommandBuilder, type Message } from 'discord.js';
+import {
+  MessageFlags,
+  AutoModerationActionType,
+  AutoModerationRuleEventType,
+  AutoModerationRuleTriggerType,
+  Events,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+  type AutoModerationActionExecution,
+  type Message,
+} from 'discord.js';
 import type { BotModule } from '../../core/BotClient.js';
 import { errorEmbed, infoEmbed, successEmbed, warningEmbed } from '../../utils/embeds.js';
 import { getOrCreateGuildConfig } from '../../utils/guild.js';
@@ -115,6 +125,22 @@ export const automodModule: BotModule = {
             .setName('mode-silencieux')
             .setDescription('Activer ou désactiver les réponses visibles dans le salon')
             .addBooleanOption((opt) => opt.setName('actif').setDescription('Mode silencieux actif ?').setRequired(true)),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('natif')
+            .setDescription('Synchroniser ou gérer la règle AutoMod native Discord des mots interdits')
+            .addStringOption((opt) =>
+              opt
+                .setName('action')
+                .setDescription('Action sur l’AutoMod natif Discord')
+                .setRequired(true)
+                .addChoices(
+                  { name: 'Synchroniser les mots interdits', value: 'SYNC' },
+                  { name: 'Lister les règles natives', value: 'LIST' },
+                  { name: 'Supprimer la règle Kaelis', value: 'DELETE' },
+                ),
+            ),
         ),
       async execute(interaction) {
         if (!interaction.guild) return;
@@ -141,7 +167,7 @@ export const automodModule: BotModule = {
                 ].join('\n'),
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -160,7 +186,7 @@ export const automodModule: BotModule = {
             embeds: [
               successEmbed('Auto-Mod mis à jour', `La règle \`${key}\` est maintenant **${active ? 'activée' : 'désactivée'}**.`),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -173,7 +199,7 @@ export const automodModule: BotModule = {
             const list = settings.automod.forbiddenWords;
             await interaction.reply({
               embeds: [infoEmbed(`Mots interdits (${list.length})`, list.length ? list.map((w) => `\`${w}\``).join(', ') : 'Aucun mot interdit configuré.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -184,12 +210,12 @@ export const automodModule: BotModule = {
               where: { id: interaction.guild.id },
               data: { moduleSettings: JSON.stringify(settings) },
             });
-            await interaction.reply({ embeds: [successEmbed('Liste vidée', 'Tous les mots interdits ont été supprimés.')], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Liste vidée', 'Tous les mots interdits ont été supprimés.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
           if (!word) {
-            await interaction.reply({ embeds: [errorEmbed('Mot requis', 'Précisez un mot à ajouter ou retirer.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Mot requis', 'Précisez un mot à ajouter ou retirer.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -207,7 +233,7 @@ export const automodModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Mots interdits mis à jour', `Liste actuelle : **${settings.automod.forbiddenWords.length}** mot(s).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -220,13 +246,13 @@ export const automodModule: BotModule = {
             const list = settings.automod.ignoredChannelIds;
             await interaction.reply({
               embeds: [infoEmbed('Salons ignorés', list.length ? list.map((id) => `<#${id}>`).join(', ') : 'Aucun salon ignoré.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
           if (!channel) {
-            await interaction.reply({ embeds: [errorEmbed('Salon requis', 'Sélectionnez un salon.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Salon requis', 'Sélectionnez un salon.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -244,7 +270,7 @@ export const automodModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Salons ignorés mis à jour', `<#${channel.id}> a été ${action === 'ADD' ? 'ajouté' : 'retiré'}.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -257,13 +283,13 @@ export const automodModule: BotModule = {
             const list = settings.automod.ignoredRoleIds;
             await interaction.reply({
               embeds: [infoEmbed('Rôles ignorés', list.length ? list.map((id) => `<@&${id}>`).join(', ') : 'Aucun rôle ignoré.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
           if (!role) {
-            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Sélectionnez un rôle.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Sélectionnez un rôle.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -281,7 +307,7 @@ export const automodModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Rôles ignorés mis à jour', `<@&${role.id}> a été ${action === 'ADD' ? 'ajouté' : 'retiré'}.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -309,7 +335,7 @@ export const automodModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Seuils mis à jour', 'Les paramètres d’auto-modération ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -323,8 +349,96 @@ export const automodModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Mode silencieux', actif ? 'Les alertes publiques sont désormais masquées.' : 'Les alertes publiques sont réactivées.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
+          return;
+        }
+
+        if (sub === 'natif') {
+          const action = interaction.options.getString('action', true);
+          const NATIVE_RULE_NAME = 'Kaelis — Mots interdits';
+
+          try {
+            const existingRules = await interaction.guild.autoModerationRules.fetch();
+            const kaelisRule = existingRules.find((r) => r.name === NATIVE_RULE_NAME);
+
+            if (action === 'LIST') {
+              if (existingRules.size === 0) {
+                await interaction.reply({
+                  embeds: [infoEmbed('AutoMod natif Discord', 'Aucune règle AutoMod native configurée sur ce serveur.')],
+                  flags: MessageFlags.Ephemeral,
+                });
+                return;
+              }
+              const lines = [...existingRules.values()].map(
+                (r) => `• **${r.name}** — ${r.enabled ? '✅ Active' : '⏸️ Inactive'} (ID : \`${r.id}\`)`,
+              );
+              await interaction.reply({
+                embeds: [infoEmbed('AutoMod natif Discord', lines.join('\n').slice(0, 4000))],
+                flags: MessageFlags.Ephemeral,
+              });
+              return;
+            }
+
+            if (action === 'DELETE') {
+              if (!kaelisRule) {
+                await interaction.reply({
+                  embeds: [infoEmbed('Introuvable', `Aucune règle \`${NATIVE_RULE_NAME}\` à supprimer.`)],
+                  flags: MessageFlags.Ephemeral,
+                });
+                return;
+              }
+              await kaelisRule.delete('Suppression demandée via /automod natif');
+              await interaction.reply({
+                embeds: [successEmbed('Règle native supprimée', `La règle **${NATIVE_RULE_NAME}** a été supprimée.`)],
+                flags: MessageFlags.Ephemeral,
+              });
+              return;
+            }
+
+            const keywords = settings.automod.forbiddenWords.filter(Boolean).slice(0, 1000);
+            if (keywords.length === 0) {
+              await interaction.reply({
+                embeds: [errorEmbed('Aucun mot interdit', 'Ajoutez d’abord des mots via `/automod mots-interdits action:Ajouter`.')],
+                flags: MessageFlags.Ephemeral,
+              });
+              return;
+            }
+
+            if (kaelisRule) {
+              await kaelisRule.edit({
+                enabled: true,
+                triggerMetadata: { keywordFilter: keywords },
+                actions: [{ type: AutoModerationActionType.BlockMessage }],
+                reason: 'Synchronisation Kaelis /automod natif',
+              });
+              await interaction.reply({
+                embeds: [successEmbed('Règle native mise à jour', `**${NATIVE_RULE_NAME}** synchronisée avec **${keywords.length}** mot(s) interdit(s).`)],
+                flags: MessageFlags.Ephemeral,
+              });
+            } else {
+              await interaction.guild.autoModerationRules.create({
+                name: NATIVE_RULE_NAME,
+                eventType: AutoModerationRuleEventType.MessageSend,
+                triggerType: AutoModerationRuleTriggerType.Keyword,
+                triggerMetadata: { keywordFilter: keywords },
+                actions: [{ type: AutoModerationActionType.BlockMessage }],
+                enabled: true,
+                exemptRoles: settings.automod.ignoredRoleIds.slice(0, 20),
+                exemptChannels: settings.automod.ignoredChannelIds.slice(0, 50),
+                reason: 'Synchronisation Kaelis /automod natif',
+              });
+              await interaction.reply({
+                embeds: [successEmbed('Règle native créée', `**${NATIVE_RULE_NAME}** créée avec **${keywords.length}** mot(s) interdit(s).`)],
+                flags: MessageFlags.Ephemeral,
+              });
+            }
+          } catch (err) {
+            await interaction.reply({
+              embeds: [errorEmbed('Erreur AutoMod natif', `Impossible de gérer les règles AutoMod natives : ${(err as Error).message}`)],
+              flags: MessageFlags.Ephemeral,
+            });
+          }
         }
       },
     },
@@ -439,6 +553,30 @@ export const automodModule: BotModule = {
             metadata: { rule: 'ANTI_RAID' },
           });
         }
+      },
+    },
+    {
+      name: Events.AutoModerationActionExecution,
+      async execute(_client, execution: AutoModerationActionExecution) {
+        if (!execution.guild) return;
+        const target = await execution.guild.client.users.fetch(execution.userId).catch(() => null);
+        await logModerationAction({
+          guild: execution.guild,
+          action: 'AUTOMOD',
+          moderatorId: execution.guild.client.user.id,
+          moderatorTag: 'AutoMod Natif Discord',
+          targetId: execution.userId,
+          targetTag: target?.tag ?? execution.userId,
+          channelId: execution.channelId ?? undefined,
+          reason: execution.matchedKeyword
+            ? `AutoMod natif déclenché — mot-clé : ${execution.matchedKeyword}`
+            : `AutoMod natif déclenché (règle ${execution.ruleId})`,
+          metadata: {
+            native: true,
+            ruleId: execution.ruleId,
+            actionType: execution.action.type,
+          },
+        });
       },
     },
   ],

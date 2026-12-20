@@ -1,5 +1,6 @@
 import { parseJsonArray, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -80,7 +81,7 @@ export const rolesModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Panneau créé', `Les rôles par boutons (mode \`${mode}\`) sont actifs.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -141,7 +142,7 @@ export const rolesModule: BotModule = {
                 list.length ? list.map((id) => `• <@&${id}>`).join('\n') : 'Aucun auto-rôle configuré.',
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -149,7 +150,7 @@ export const rolesModule: BotModule = {
         if (sub === 'auto-role-ajouter' || sub === 'auto-role-retirer') {
           const role = interaction.options.getRole('role', true) as Role;
           if (role.id === interaction.guild.roles.everyone.id) {
-            await interaction.reply({ embeds: [errorEmbed('Rôle invalide', 'Impossible d’utiliser `@everyone`.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rôle invalide', 'Impossible d’utiliser `@everyone`.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -159,7 +160,7 @@ export const rolesModule: BotModule = {
             if (botMember && role.position >= botMember.roles.highest.position) {
               await interaction.reply({
                 embeds: [errorEmbed('Hiérarchie insuffisante', 'Ce rôle est supérieur ou égal au rôle le plus élevé du bot.')],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -180,7 +181,7 @@ export const rolesModule: BotModule = {
                 `<@&${role.id}> a été ${sub === 'auto-role-ajouter' ? 'ajouté aux' : 'retiré des'} auto-rôles.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -190,18 +191,18 @@ export const rolesModule: BotModule = {
           const excludeBots = interaction.options.getBoolean('exclure_bots') ?? true;
 
           if (role.id === interaction.guild.roles.everyone.id || role.managed) {
-            await interaction.reply({ embeds: [errorEmbed('Rôle invalide', 'Ce rôle ne peut pas être attribué manuellement.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rôle invalide', 'Ce rôle ne peut pas être attribué manuellement.')], flags: MessageFlags.Ephemeral });
             return;
           }
           if (botMember && role.position >= botMember.roles.highest.position) {
             await interaction.reply({
               embeds: [errorEmbed('Hiérarchie insuffisante', 'Ce rôle est trop élevé pour être géré par le bot.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
           const members = await interaction.guild.members.fetch().catch(() => interaction.guild!.members.cache);
           let count = 0;
 
@@ -237,7 +238,7 @@ export const rolesModule: BotModule = {
         if (!durationMs) {
           await interaction.reply({
             embeds: [errorEmbed('Durée invalide', 'Format attendu : `30m`, `2h`, `7d`, `2w` (min 1m).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -245,14 +246,14 @@ export const rolesModule: BotModule = {
         if (botMember && role.position >= botMember.roles.highest.position) {
           await interaction.reply({
             embeds: [errorEmbed('Hiérarchie insuffisante', 'Le rôle est supérieur ou égal au rôle du bot.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         const member = await interaction.guild.members.fetch(target.id).catch(() => null);
         if (!member) {
-          await interaction.reply({ embeds: [errorEmbed('Membre introuvable', 'Ce membre n’est pas sur le serveur.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Membre introuvable', 'Ce membre n’est pas sur le serveur.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -296,11 +297,11 @@ export const rolesModule: BotModule = {
         try {
           if (mode === 'ADD_ONLY') {
             if (hasRole) {
-              await interaction.reply({ embeds: [infoEmbed('Rôle déjà acquis', `Vous possédez déjà <@&${roleId}>.`)], ephemeral: true });
+              await interaction.reply({ embeds: [infoEmbed('Rôle déjà acquis', `Vous possédez déjà <@&${roleId}>.`)], flags: MessageFlags.Ephemeral });
               return;
             }
             await member.roles.add(roleId);
-            await interaction.reply({ embeds: [successEmbed('Rôle ajouté', `Le rôle <@&${roleId}> vous a été attribué.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Rôle ajouté', `Le rôle <@&${roleId}> vous a été attribué.`)], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -313,20 +314,20 @@ export const rolesModule: BotModule = {
             }
             if (hasRole) {
               await member.roles.remove(roleId);
-              await interaction.reply({ embeds: [infoEmbed('Rôle retiré', `Le rôle <@&${roleId}> vous a été retiré.`)], ephemeral: true });
+              await interaction.reply({ embeds: [infoEmbed('Rôle retiré', `Le rôle <@&${roleId}> vous a été retiré.`)], flags: MessageFlags.Ephemeral });
             } else {
               await member.roles.add(roleId);
-              await interaction.reply({ embeds: [successEmbed('Rôle sélectionné', `Vous avez maintenant le rôle <@&${roleId}>.`)], ephemeral: true });
+              await interaction.reply({ embeds: [successEmbed('Rôle sélectionné', `Vous avez maintenant le rôle <@&${roleId}>.`)], flags: MessageFlags.Ephemeral });
             }
             return;
           }
 
           if (hasRole) {
             await member.roles.remove(roleId);
-            await interaction.reply({ embeds: [infoEmbed('Rôle retiré', `Le rôle <@&${roleId}> vous a été retiré.`)], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Rôle retiré', `Le rôle <@&${roleId}> vous a été retiré.`)], flags: MessageFlags.Ephemeral });
           } else {
             await member.roles.add(roleId);
-            await interaction.reply({ embeds: [successEmbed('Rôle ajouté', `Le rôle <@&${roleId}> vous a été attribué.`)], ephemeral: true });
+            await interaction.reply({ embeds: [successEmbed('Rôle ajouté', `Le rôle <@&${roleId}> vous a été attribué.`)], flags: MessageFlags.Ephemeral });
           }
         } catch {
           await interaction.reply({
@@ -336,7 +337,7 @@ export const rolesModule: BotModule = {
                 `Impossible de modifier <@&${roleId}> (permissions manquantes ou rôle supérieur à celui du bot).`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
       },

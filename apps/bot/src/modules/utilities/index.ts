@@ -7,6 +7,7 @@ import {
   prisma,
 } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ChannelType,
   PermissionFlagsBits,
@@ -99,7 +100,7 @@ export const utilitiesModule: BotModule = {
               where: { guildId_name: { guildId: interaction.guildId, name: customName } },
             });
             if (!custom || custom.hiddenFromHelp) {
-              await interaction.reply({ embeds: [errorEmbed('Introuvable', `Commande \`${customName}\` introuvable.`)], ephemeral: true });
+              await interaction.reply({ embeds: [errorEmbed('Introuvable', `Commande \`${customName}\` introuvable.`)], flags: MessageFlags.Ephemeral });
               return;
             }
             await interaction.reply({
@@ -109,7 +110,7 @@ export const utilitiesModule: BotModule = {
                   .setDescription(custom.description)
                   .addFields({ name: 'Type', value: 'Commande personnalisée', inline: true }),
               ],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -128,12 +129,12 @@ export const utilitiesModule: BotModule = {
                       .setTitle(`📖 /perso ${custom.name}`)
                       .setDescription(custom.description),
                   ],
-                  ephemeral: true,
+                  flags: MessageFlags.Ephemeral,
                 });
                 return;
               }
             }
-            await interaction.reply({ embeds: [errorEmbed('Commande introuvable', `Aucune commande nommée \`/${cleanName}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Commande introuvable', `Aucune commande nommée \`/${cleanName}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -151,7 +152,7 @@ export const utilitiesModule: BotModule = {
                   { name: 'Sous-commandes', value: subList.slice(0, 1024), inline: false },
                 ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -159,7 +160,7 @@ export const utilitiesModule: BotModule = {
         if (catOpt) {
           const cmds = COMMAND_CATALOG.filter((c) => c.category.toLowerCase() === catOpt.toLowerCase());
           if (cmds.length === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Catégorie introuvable', `Catégorie **${catOpt}** inconnue.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Catégorie introuvable', `Catégorie **${catOpt}** inconnue.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = cmds.map((c) => `**/${c.name}** — ${c.description}`);
@@ -173,7 +174,7 @@ export const utilitiesModule: BotModule = {
           }
           await interaction.reply({
             embeds: [baseEmbed(COLORS.PRIMARY).setTitle(`📂 Catégorie : ${cmds[0].category}`).setDescription(lines.join('\n').slice(0, 4000))],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -205,7 +206,7 @@ export const utilitiesModule: BotModule = {
               ),
           ],
           components: [select],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -218,7 +219,7 @@ export const utilitiesModule: BotModule = {
         .setDescription('Afficher la latence Discord, base de données et le temps de fonctionnement'),
       async execute(interaction, client) {
         const t0 = Date.now();
-        await interaction.deferReply({ ephemeral: true });
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const restMs = Date.now() - t0;
 
         const dbStart = performance.now();
@@ -423,7 +424,7 @@ export const utilitiesModule: BotModule = {
                 ].join('\n'),
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -432,11 +433,11 @@ export const utilitiesModule: BotModule = {
           const name = interaction.options.getString('nom', true).trim().toLowerCase();
           const active = interaction.options.getBoolean('active', true);
           if (!getCommandMeta(name)) {
-            await interaction.reply({ embeds: [errorEmbed('Commande inconnue', `\`/${name}\` n’existe pas.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Commande inconnue', `\`/${name}\` n’existe pas.`)], flags: MessageFlags.Ephemeral });
             return;
           }
           if (name === 'config' && !active) {
-            await interaction.reply({ embeds: [errorEmbed('Action interdite', 'La commande `/config` ne peut pas être désactivée.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Action interdite', 'La commande `/config` ne peut pas être désactivée.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await prisma.guildCommandConfig.upsert({
@@ -446,7 +447,7 @@ export const utilitiesModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Commande mise à jour', `\`/${name}\` est maintenant **${active ? 'activée' : 'désactivée'}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -536,7 +537,7 @@ export const utilitiesModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Configuration mise à jour', `Le paramètre \`${sub}\` a été enregistré.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -738,14 +739,14 @@ export const utilitiesModule: BotModule = {
             take: 25,
           });
           if (rows.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Rappels', 'Vous n’avez aucun rappel en attente.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Rappels', 'Vous n’avez aucun rappel en attente.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = rows.map(
             (r) =>
               `• \`${r.id}\` — <t:${Math.floor(r.triggerAt.getTime() / 1000)}:R> (${r.deliverInDm ? 'MP' : 'Salon'}) : ${r.message.slice(0, 80)}`,
           );
-          await interaction.reply({ embeds: [infoEmbed('⏰ Vos rappels actifs', lines.join('\n'))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('⏰ Vos rappels actifs', lines.join('\n'))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -755,10 +756,10 @@ export const utilitiesModule: BotModule = {
             where: { id, userId: interaction.user.id, completed: false },
           });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun rappel actif avec l’ID \`${id}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun rappel actif avec l’ID \`${id}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Rappel supprimé', `Le rappel \`${id}\` a été annulé.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Rappel supprimé', `Le rappel \`${id}\` a été annulé.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -771,7 +772,7 @@ export const utilitiesModule: BotModule = {
             where: { id, userId: interaction.user.id, completed: false },
           });
           if (!existing) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun rappel actif avec l’ID \`${id}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucun rappel actif avec l’ID \`${id}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -781,7 +782,7 @@ export const utilitiesModule: BotModule = {
             if (!ms) {
               await interaction.reply({
                 embeds: [errorEmbed('Durée invalide', 'Format attendu : `15m`, `2h`, `7d` (max 90 jours).')],
-                ephemeral: true,
+                flags: MessageFlags.Ephemeral,
               });
               return;
             }
@@ -798,7 +799,7 @@ export const utilitiesModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Rappel modifié', `Rappel \`${id}\` prévu <t:${Math.floor(nextTrigger.getTime() / 1000)}:R>.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -811,7 +812,7 @@ export const utilitiesModule: BotModule = {
         if (inDm && !allowDm) {
           await interaction.reply({
             embeds: [errorEmbed('MP désactivés', 'Les rappels par message privé sont désactivés sur ce serveur.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -820,7 +821,7 @@ export const utilitiesModule: BotModule = {
         if (!durationMs) {
           await interaction.reply({
             embeds: [errorEmbed('Durée invalide', 'Format attendu : `15m`, `2h`, `7d`, `2w` (entre 1 minute et 90 jours).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -831,7 +832,7 @@ export const utilitiesModule: BotModule = {
         if (activeCount >= maxReminders) {
           await interaction.reply({
             embeds: [errorEmbed('Limite atteinte', `Vous avez déjà **${maxReminders}** rappels actifs.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -855,7 +856,7 @@ export const utilitiesModule: BotModule = {
               `ID : \`${created.id}\`\nJe vous rappellerai dans **${formatDuration(durationMs)}** (<t:${Math.floor(triggerAt.getTime() / 1000)}:R>).`,
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -926,13 +927,13 @@ export const utilitiesModule: BotModule = {
             orderBy: { name: 'asc' },
           });
           if (rows.length === 0) {
-            await interaction.reply({ embeds: [infoEmbed('Commandes personnalisées', 'Aucune commande personnalisée définie.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Commandes personnalisées', 'Aucune commande personnalisée définie.')], flags: MessageFlags.Ephemeral });
             return;
           }
           const lines = rows.map(
             (r) => `• \`/perso ${r.name}\` — ${r.description}${r.hiddenFromHelp ? ' *(cachée de /aide)*' : ''}`,
           );
-          await interaction.reply({ embeds: [infoEmbed('🧩 Commandes personnalisées', lines.join('\n').slice(0, 4000))], ephemeral: true });
+          await interaction.reply({ embeds: [infoEmbed('🧩 Commandes personnalisées', lines.join('\n').slice(0, 4000))], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -942,10 +943,10 @@ export const utilitiesModule: BotModule = {
             where: { guildId: interaction.guild.id, name },
           });
           if (res.count === 0) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée \`${name}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée \`${name}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
-          await interaction.reply({ embeds: [successEmbed('Supprimée', `La commande \`/perso ${name}\` a été supprimée.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Supprimée', `La commande \`/perso ${name}\` a été supprimée.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -955,7 +956,7 @@ export const utilitiesModule: BotModule = {
             where: { guildId_name: { guildId: interaction.guild.id, name } },
           });
           if (!existing) {
-            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée \`${name}\`.`)], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée \`${name}\`.`)], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -978,7 +979,7 @@ export const utilitiesModule: BotModule = {
             },
           });
 
-          await interaction.reply({ embeds: [successEmbed('Commande modifiée', `\`/perso ${name}\` a été mise à jour.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Commande modifiée', `\`/perso ${name}\` a été mise à jour.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -988,7 +989,7 @@ export const utilitiesModule: BotModule = {
         if (!name) {
           await interaction.reply({
             embeds: [errorEmbed('Nom invalide', 'Utilisez uniquement des lettres minuscules, chiffres et tirets (`a-z`, `0-9`, `-`).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -997,7 +998,7 @@ export const utilitiesModule: BotModule = {
         if (count >= maxCustom) {
           await interaction.reply({
             embeds: [errorEmbed('Limite atteinte', `Maximum **${maxCustom}** commandes personnalisées sur ce serveur.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -1039,7 +1040,7 @@ export const utilitiesModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Commande créée', `Utilisez \`/perso nom:${name}\` pour l’exécuter.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -1079,7 +1080,7 @@ export const utilitiesModule: BotModule = {
           where: { guildId_name: { guildId: interaction.guild.id, name } },
         });
         if (!cmd) {
-          await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée nommée \`${name}\`.`)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Introuvable', `Aucune commande personnalisée nommée \`${name}\`.`)], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -1087,7 +1088,7 @@ export const utilitiesModule: BotModule = {
         if (!canUseCustomCommand(cmd, memberRoleIds, interaction.channelId)) {
           await interaction.reply({
             embeds: [errorEmbed('Accès refusé', 'Vous n’avez pas l’autorisation d’utiliser cette commande ici.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }

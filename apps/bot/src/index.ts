@@ -1,5 +1,6 @@
 import './core/env.js';
-import { ActivityType, Events, type Interaction } from 'discord.js';
+import { prisma } from '@bot/database';
+import { MessageFlags, ActivityType, Events, type Interaction } from 'discord.js';
 import { BotClient } from './core/BotClient.js';
 import {
   checkNonSlashInteractionAccess,
@@ -29,6 +30,45 @@ for (const mod of allModules) {
 
 registerGuildSync(client);
 
+let schedulerTimer: NodeJS.Timeout | null = null;
+let isShuttingDown = false;
+
+async function shutdown(signal: string): Promise<void> {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`🛑 Signal ${signal} reçu — arrêt propre de Kaelis...`);
+  if (schedulerTimer) {
+    clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+  client.destroy();
+  await prisma.$disconnect().catch(() => null);
+  process.exit(0);
+}
+
+client.on(Events.Error, (err) => {
+  console.error('[Discord Error]', err);
+});
+
+client.on(Events.ShardError, (err, shardId) => {
+  console.error(`[Shard ${shardId} Error]`, err);
+});
+
+client.on(Events.Warn, (info) => {
+  console.warn('[Discord Warn]', info);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UnhandledRejection]', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[UncaughtException]', err);
+});
+
+process.once('SIGINT', () => void shutdown('SIGINT'));
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+
 client.once(Events.ClientReady, async (readyClient) => {
   console.log(`🤖 Connecté en tant que ${readyClient.user.tag} (${readyClient.guilds.cache.size} serveur(s))`);
   console.log(`📦 ${client.commands.size} commandes slash et ${client.contextMenus.size} menus contextuels chargés.`);
@@ -40,27 +80,31 @@ client.once(Events.ClientReady, async (readyClient) => {
     console.error('❌ Échec de la réconciliation des serveurs:', err);
   }
 
-  try {
-    const body = buildCommandsPayload(client);
-    const configuredGuildId = process.env.DISCORD_GUILD_ID?.trim();
-    const guildIds = configuredGuildId ? [configuredGuildId] : undefined;
+  if (process.env.AUTO_SYNC_COMMANDS !== 'false') {
+    try {
+      const body = buildCommandsPayload(client);
+      const configuredGuildId = process.env.DISCORD_GUILD_ID?.trim();
+      const guildIds = configuredGuildId ? [configuredGuildId] : undefined;
 
-    const result = await syncSlashCommands({
-      token,
-      clientId: readyClient.user.id,
-      body,
-      guildIds,
-    });
+      const result = await syncSlashCommands({
+        token,
+        clientId: readyClient.user.id,
+        body,
+        guildIds,
+      });
 
-    if (result.scope === 'guild') {
-      console.log(
-        `✅ ${result.commandCount} commande(s) synchronisée(s) sur le serveur ${result.guildIds.join(', ')}.`,
-      );
-    } else {
-      console.log(`✅ ${result.commandCount} commande(s) synchronisée(s) globalement.`);
+      if (result.scope === 'guild') {
+        console.log(
+          `✅ ${result.commandCount} commande(s) synchronisée(s) sur le serveur ${result.guildIds.join(', ')}.`,
+        );
+      } else {
+        console.log(`✅ ${result.commandCount} commande(s) synchronisée(s) globalement.`);
+      }
+    } catch (err) {
+      console.error('❌ Échec de la synchronisation automatique des commandes:', err);
     }
-  } catch (err) {
-    console.error('❌ Échec de la synchronisation automatique des commandes:', err);
+  } else {
+    console.log('⏭️ Synchronisation automatique des commandes désactivée (AUTO_SYNC_COMMANDS=false).');
   }
 
   for (const mod of client.modules) {
@@ -71,7 +115,7 @@ client.once(Events.ClientReady, async (readyClient) => {
     }
   }
 
-  startScheduler(readyClient);
+  schedulerTimer = startScheduler(readyClient);
 });
 
 client.on(Events.InteractionCreate, async (interaction: Interaction) => {
@@ -105,7 +149,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
         });
         if (!access.allowed) {
           await interaction
-            .reply({ embeds: [errorEmbed(access.title, access.reason)], ephemeral: true })
+            .reply({ embeds: [errorEmbed(access.title, access.reason)], flags: MessageFlags.Ephemeral })
             .catch(() => null);
           return;
         }
@@ -128,7 +172,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
         });
         if (!access.allowed) {
           await interaction
-            .reply({ embeds: [errorEmbed(access.title, access.reason)], ephemeral: true })
+            .reply({ embeds: [errorEmbed(access.title, access.reason)], flags: MessageFlags.Ephemeral })
             .catch(() => null);
           return;
         }
@@ -151,7 +195,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
         });
         if (!access.allowed) {
           await interaction
-            .reply({ embeds: [errorEmbed(access.title, access.reason)], ephemeral: true })
+            .reply({ embeds: [errorEmbed(access.title, access.reason)], flags: MessageFlags.Ephemeral })
             .catch(() => null);
           return;
         }
@@ -174,7 +218,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
         });
         if (!access.allowed) {
           await interaction
-            .reply({ embeds: [errorEmbed(access.title, access.reason)], ephemeral: true })
+            .reply({ embeds: [errorEmbed(access.title, access.reason)], flags: MessageFlags.Ephemeral })
             .catch(() => null);
           return;
         }
@@ -187,7 +231,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
     console.error('[InteractionCreate] Erreur:', err);
     const payload = {
       embeds: [errorEmbed('Erreur interne', 'Une erreur est survenue lors de l’exécution de cette action.')],
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral as const,
     };
     if (interaction.isRepliable()) {
       if (interaction.replied || interaction.deferred) {

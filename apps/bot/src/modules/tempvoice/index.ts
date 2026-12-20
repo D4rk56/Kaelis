@@ -1,5 +1,6 @@
 import { parseModuleSettings, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -107,7 +108,7 @@ export const tempVoiceModule: BotModule = {
           if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) {
             await interaction.reply({
               embeds: [errorEmbed('Permission refusée', 'La permission **Gérer les salons** est requise pour configurer les vocaux temporaires.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -138,7 +139,7 @@ export const tempVoiceModule: BotModule = {
                 `Rejoindre <#${creator.id}> créera désormais un salon privé avec panneau de contrôle.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -146,14 +147,14 @@ export const tempVoiceModule: BotModule = {
         const member = interaction.member as GuildMember;
         const owned = await resolveOwnedTempVoice(interaction.guild.id, member);
         if (!owned.ok) {
-          await interaction.reply({ embeds: [errorEmbed('Salon introuvable', owned.error)], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon introuvable', owned.error)], flags: MessageFlags.Ephemeral });
           return;
         }
 
         if (sub === 'bloquer') {
           const target = interaction.options.getUser('membre', true);
           if (target.id === interaction.user.id) {
-            await interaction.reply({ embeds: [errorEmbed('Impossible', 'Vous ne pouvez pas vous bloquer vous-même.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Impossible', 'Vous ne pouvez pas vous bloquer vous-même.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await owned.channel.permissionOverwrites.edit(target.id, { Connect: false });
@@ -163,7 +164,7 @@ export const tempVoiceModule: BotModule = {
           }
           await interaction.reply({
             embeds: [successEmbed('Membre bloqué', `<@${target.id}> ne peut plus rejoindre ce salon vocal.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -173,7 +174,7 @@ export const tempVoiceModule: BotModule = {
           await owned.channel.permissionOverwrites.delete(target.id).catch(() => null);
           await interaction.reply({
             embeds: [successEmbed('Membre débloqué', `<@${target.id}> peut de nouveau rejoindre ce salon.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -183,7 +184,7 @@ export const tempVoiceModule: BotModule = {
           await owned.channel.setUserLimit(limit);
           await interaction.reply({
             embeds: [successEmbed('Limite mise à jour', limit === 0 ? 'Limite désactivée.' : `Limite fixée à **${limit}** place(s).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -193,7 +194,7 @@ export const tempVoiceModule: BotModule = {
           await owned.channel.setName(name);
           await interaction.reply({
             embeds: [successEmbed('Salon renommé', `Nouveau nom : **${name}**.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -201,7 +202,7 @@ export const tempVoiceModule: BotModule = {
         if (sub === 'transferer') {
           const target = interaction.options.getUser('membre', true);
           if (target.bot || target.id === interaction.user.id) {
-            await interaction.reply({ embeds: [errorEmbed('Cible invalide', 'Choisissez un autre membre.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Cible invalide', 'Choisissez un autre membre.')], flags: MessageFlags.Ephemeral });
             return;
           }
           await prisma.tempVoiceChannel.update({
@@ -295,11 +296,11 @@ export const tempVoiceModule: BotModule = {
         const [, action, channelId] = interaction.customId.split(':');
         const temp = await prisma.tempVoiceChannel.findUnique({ where: { channelId } });
         if (!temp) {
-          await interaction.reply({ embeds: [errorEmbed('Salon introuvable', 'Ce salon temporaire n’existe plus.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon introuvable', 'Ce salon temporaire n’existe plus.')], flags: MessageFlags.Ephemeral });
           return;
         }
         if (temp.ownerId !== interaction.user.id && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) {
-          await interaction.reply({ embeds: [errorEmbed('Accès refusé', 'Seul le propriétaire du salon peut utiliser ce bouton.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Accès refusé', 'Seul le propriétaire du salon peut utiliser ce bouton.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -308,10 +309,10 @@ export const tempVoiceModule: BotModule = {
 
         if (action === 'lock') {
           await channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { Connect: false });
-          await interaction.reply({ embeds: [successEmbed('Salon verrouillé', 'Plus personne ne peut rejoindre votre salon.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Salon verrouillé', 'Plus personne ne peut rejoindre votre salon.')], flags: MessageFlags.Ephemeral });
         } else if (action === 'unlock') {
           await channel.permissionOverwrites.edit(interaction.guild.roles.everyone, { Connect: null });
-          await interaction.reply({ embeds: [successEmbed('Salon déverrouillé', 'Votre salon est de nouveau ouvert.')], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Salon déverrouillé', 'Votre salon est de nouveau ouvert.')], flags: MessageFlags.Ephemeral });
         } else if (action === 'rename') {
           const modal = new ModalBuilder().setCustomId(`tvmodal:rename:${channelId}`).setTitle('Renommer votre salon');
           modal.addComponents(
@@ -344,13 +345,13 @@ export const tempVoiceModule: BotModule = {
         if (action === 'rename') {
           const name = interaction.fields.getTextInputValue('name');
           await channel.setName(name);
-          await interaction.reply({ embeds: [successEmbed('Salon renommé', `Nouveau nom : **${name}**.`)], ephemeral: true });
+          await interaction.reply({ embeds: [successEmbed('Salon renommé', `Nouveau nom : **${name}**.`)], flags: MessageFlags.Ephemeral });
         } else if (action === 'limit') {
           const num = Math.min(99, Math.max(0, parseInt(interaction.fields.getTextInputValue('limit'), 10) || 0));
           await channel.setUserLimit(num);
           await interaction.reply({
             embeds: [successEmbed('Limite mise à jour', num === 0 ? 'Limite désactivée.' : `Limite fixée à **${num}** membre(s).`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
         }
       },

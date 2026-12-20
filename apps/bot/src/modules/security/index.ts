@@ -1,5 +1,6 @@
 import { parseAutomodConfig, parseModuleSettings, prisma } from '@bot/database';
 import {
+  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -146,7 +147,7 @@ export const securityModule: BotModule = {
                 `Protection : **${actif ? '🟢 Activée' : '🔴 Désactivée'}**\nSeuil : **${settings.security.antiRaidThreshold}** arrivées en **${settings.security.antiRaidWindowSeconds}s**.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -154,7 +155,7 @@ export const securityModule: BotModule = {
         if (sub === 'lockdown') {
           const actif = interaction.options.getBoolean('actif', true);
           const reason = interaction.options.getString('raison') ?? (actif ? 'Lockdown d’urgence' : 'Fin du lockdown');
-          await interaction.deferReply({ ephemeral: true });
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
           let affected = 0;
           const channels = await interaction.guild.channels.fetch().catch(() => null);
@@ -206,13 +207,13 @@ export const securityModule: BotModule = {
                   list.length ? list.map((id) => `• <@&${id}>`).join('\n') : 'Aucun rôle d’urgence configuré.',
                 ),
               ],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
           if (!role) {
-            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Sélectionnez un rôle à ajouter ou retirer.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Rôle requis', 'Sélectionnez un rôle à ajouter ou retirer.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -230,7 +231,7 @@ export const securityModule: BotModule = {
           });
           await interaction.reply({
             embeds: [successEmbed('Contacts mis à jour', `<@&${role.id}> a été ${action === 'ADD' ? 'ajouté' : 'retiré'}.`)],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -268,7 +269,7 @@ export const securityModule: BotModule = {
                 `Session configurée pour <@${targetUser.id}> :\n• **Rôle élevé :** <@&${elevated.id}>\n• **Rôle visuel :** ${visual ? `<@&${visual.id}>` : '*Aucun*'}`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -285,19 +286,19 @@ export const securityModule: BotModule = {
           if (!session || !session.pinHash) {
             await interaction.reply({
               embeds: [errorEmbed('Non configuré', 'Aucun rôle sécurisé configuré pour votre compte.')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
 
           if (!verifyPin(pin, session.pinHash)) {
-            await interaction.reply({ embeds: [errorEmbed('Code PIN invalide', 'Le code PIN saisi est incorrect.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Code PIN invalide', 'Le code PIN saisi est incorrect.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
           const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
           if (!member) {
-            await interaction.reply({ embeds: [errorEmbed('Erreur', 'Membre introuvable.')], ephemeral: true });
+            await interaction.reply({ embeds: [errorEmbed('Erreur', 'Membre introuvable.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -308,7 +309,7 @@ export const securityModule: BotModule = {
           if (!added) {
             await interaction.reply({
               embeds: [errorEmbed('Permissions insuffisantes', 'Impossible d’attribuer le rôle élevé (vérifiez la hiérarchie).')],
-              ephemeral: true,
+              flags: MessageFlags.Ephemeral,
             });
             return;
           }
@@ -330,7 +331,7 @@ export const securityModule: BotModule = {
                 `Le rôle <@&${session.elevatedRoleId}> est actif jusqu’à <t:${Math.floor(expiresAt.getTime() / 1000)}:R>.`,
               ),
             ],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -340,7 +341,7 @@ export const securityModule: BotModule = {
             where: { guildId_userId: { guildId: interaction.guild.id, userId: interaction.user.id } },
           });
           if (!session) {
-            await interaction.reply({ embeds: [infoEmbed('Aucune session', 'Aucun rôle sécurisé configuré.')], ephemeral: true });
+            await interaction.reply({ embeds: [infoEmbed('Aucune session', 'Aucun rôle sécurisé configuré.')], flags: MessageFlags.Ephemeral });
             return;
           }
 
@@ -359,7 +360,7 @@ export const securityModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Rôle sécurisé désactivé', 'Vos privilèges élevés ont été retirés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -382,7 +383,7 @@ export const securityModule: BotModule = {
               ].join('\n'),
             ),
           ],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -466,7 +467,7 @@ export const securityModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Captcha configuré', 'Les paramètres de vérification captcha ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -480,7 +481,7 @@ export const securityModule: BotModule = {
           (interaction.channel as TextChannel);
 
         if (!targetChannel || targetChannel.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -505,7 +506,7 @@ export const securityModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Panneau captcha envoyé', `Le panneau a été publié dans <#${targetChannel.id}>.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -565,7 +566,7 @@ export const securityModule: BotModule = {
 
           await interaction.reply({
             embeds: [successEmbed('Règlement configuré', 'Les paramètres du règlement interactif ont été enregistrés.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -579,7 +580,7 @@ export const securityModule: BotModule = {
           (interaction.channel as TextChannel);
 
         if (!targetChannel || targetChannel.type !== ChannelType.GuildText) {
-          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], ephemeral: true });
+          await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Sélectionnez un salon textuel.')], flags: MessageFlags.Ephemeral });
           return;
         }
 
@@ -602,7 +603,7 @@ export const securityModule: BotModule = {
 
         await interaction.reply({
           embeds: [successEmbed('Règlement publié', `Le règlement a été envoyé dans <#${targetChannel.id}>.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -650,7 +651,7 @@ export const securityModule: BotModule = {
         if (!config?.rulesRoleId) {
           await interaction.reply({
             embeds: [errorEmbed('Configuration incomplète', 'Aucun rôle de règlement n’est configuré sur ce serveur.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -660,7 +661,7 @@ export const securityModule: BotModule = {
         if (member.roles.cache.has(config.rulesRoleId)) {
           await interaction.reply({
             embeds: [infoEmbed('Déjà accepté', 'Vous avez déjà accepté le règlement du serveur.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -672,14 +673,14 @@ export const securityModule: BotModule = {
         if (!added) {
           await interaction.reply({
             embeds: [errorEmbed('Erreur', 'Impossible de vous attribuer le rôle (permissions insuffisantes).')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         await interaction.reply({
           embeds: [successEmbed('Règlement accepté', `Bienvenue ! Le rôle <@&${config.rulesRoleId}> vous a été attribué.`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },
@@ -696,7 +697,7 @@ export const securityModule: BotModule = {
           captchaChallenges.delete(key);
           await interaction.reply({
             embeds: [errorEmbed('Captcha expiré', 'Cliquez à nouveau sur **Vérifier mon compte** pour obtenir un nouveau code.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -716,7 +717,7 @@ export const securityModule: BotModule = {
           }
           await interaction.reply({
             embeds: [successEmbed('Vérification réussie !', 'Vous êtes désormais vérifié et avez accès au serveur.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
@@ -735,14 +736,14 @@ export const securityModule: BotModule = {
           }
           await interaction.reply({
             embeds: [errorEmbed('Échec du captcha', 'Nombre maximal de tentatives atteint. Une mesure de sécurité a été appliquée.')],
-            ephemeral: true,
+            flags: MessageFlags.Ephemeral,
           });
           return;
         }
 
         await interaction.reply({
           embeds: [errorEmbed('Code incorrect', `Le code saisi ne correspond pas. Il vous reste **${remaining}** essai(s).`)],
-          ephemeral: true,
+          flags: MessageFlags.Ephemeral,
         });
       },
     },

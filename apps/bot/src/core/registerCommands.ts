@@ -1,10 +1,28 @@
-import { REST, Routes, type RESTPostAPIApplicationCommandsJSONBody } from 'discord.js';
+import {
+  ApplicationIntegrationType,
+  InteractionContextType,
+  REST,
+  Routes,
+  type RESTPostAPIApplicationCommandsJSONBody,
+} from 'discord.js';
 import type { BotClient } from './BotClient.js';
+import { applyCommandLocalizations } from './i18n.js';
+
+function normalizeCommandPayload(
+  raw: RESTPostAPIApplicationCommandsJSONBody,
+): RESTPostAPIApplicationCommandsJSONBody {
+  const withDefaults: RESTPostAPIApplicationCommandsJSONBody = {
+    ...raw,
+    contexts: raw.contexts ?? [InteractionContextType.Guild],
+    integration_types: raw.integration_types ?? [ApplicationIntegrationType.GuildInstall],
+  };
+  return applyCommandLocalizations(withDefaults);
+}
 
 export function buildCommandsPayload(client: BotClient): RESTPostAPIApplicationCommandsJSONBody[] {
   return [
-    ...[...client.commands.values()].map((c) => c.data.toJSON()),
-    ...[...client.contextMenus.values()].map((c) => c.data.toJSON()),
+    ...[...client.commands.values()].map((c) => normalizeCommandPayload(c.data.toJSON())),
+    ...[...client.contextMenus.values()].map((c) => normalizeCommandPayload(c.data.toJSON())),
   ];
 }
 
