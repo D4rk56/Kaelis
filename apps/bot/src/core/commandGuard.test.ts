@@ -266,7 +266,7 @@ describe('commandGuard — Slash commands, Autocomplete, Components & Context Me
     expect(soldeCmd.execute).toHaveBeenCalledTimes(1);
   });
 
-  it('enforces blockedRoleIds and allowedRoleIds, keeping /config accessible to Administrator', async () => {
+  it('enforces blockedRoleIds and allowedRoleIds, keeping commands and /config accessible to Administrator', async () => {
     const client = new BotClient();
     const guildCfg = makeGuildConfig();
     const soldeCmd = makeFakeCommand('solde', 'Économie');
@@ -299,6 +299,15 @@ describe('commandGuard — Slash commands, Autocomplete, Components & Context Me
     const okRoleInt = makeMockChatInteraction({ roleIds: ['role-vip'] });
     expect(
       await executeCommandWithGuards(okRoleInt as never, soldeCmd, client, {
+        getGuildConfig: async () => guildCfg,
+        getCommandConfig: async () => cmdCfg,
+      }),
+    ).toBe(true);
+
+    // Administrator bypasses allowedRoleIds and blockedRoleIds on regular commands by default
+    const adminSoldeInt = makeMockChatInteraction({ roleIds: ['role-muted'], isAdmin: true });
+    expect(
+      await executeCommandWithGuards(adminSoldeInt as never, soldeCmd, client, {
         getGuildConfig: async () => guildCfg,
         getCommandConfig: async () => cmdCfg,
       }),

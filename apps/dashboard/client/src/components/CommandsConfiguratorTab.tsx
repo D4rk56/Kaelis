@@ -538,7 +538,7 @@ function CommandEditorDrawer({
             <div>
               <h4 className="text-sm font-semibold text-white">Restrictions par rôles</h4>
               <p className="text-xs text-slate-400">
-                Si « Rôles autorisés » est non vide, seuls ces rôles peuvent utiliser la commande. Les « Rôles bloqués » sont toujours refusés.
+                Si « Rôles autorisés » est non vide, seuls ces rôles peuvent utiliser la commande. Les « Rôles bloqués » sont toujours refusés. Les administrateurs Discord conservent toujours l’accès par défaut.
               </p>
             </div>
             <RoleMultiSelect

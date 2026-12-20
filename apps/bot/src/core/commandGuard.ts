@@ -178,7 +178,12 @@ function extractMemberRoleIds(interaction: { member?: unknown }): string[] {
 function extractIsAdministrator(interaction: {
   memberPermissions?: { has?: (bit: bigint) => boolean } | null;
   member?: unknown;
+  guild?: { ownerId?: string } | null;
+  user?: { id?: string } | null;
 }): boolean {
+  if (interaction.guild?.ownerId && interaction.user?.id && interaction.guild.ownerId === interaction.user.id) {
+    return true;
+  }
   if (interaction.memberPermissions && typeof interaction.memberPermissions.has === 'function') {
     if (interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
       return true;
@@ -320,8 +325,8 @@ export async function checkModuleAndCommandAccess(
       }
     }
 
-    // Role allow/block (Discord Administrator retains /config access)
-    const canBypassRoles = isConfigCommand && Boolean(input.isAdministrator);
+    // Role allow/block (Discord Administrator bypasses role restrictions by default)
+    const canBypassRoles = Boolean(input.isAdministrator);
     if (!canBypassRoles) {
       const memberRoles = input.memberRoleIds ?? [];
       const blockedRoles = parseJsonArray<string>(commandConfig?.blockedRoleIds);
@@ -476,6 +481,8 @@ export async function checkNonSlashInteractionAccess(
         interaction as {
           memberPermissions?: { has?: (bit: bigint) => boolean } | null;
           member?: unknown;
+          guild?: { ownerId?: string } | null;
+          user?: { id?: string } | null;
         },
       ),
       checkCommandRestrictions: target.checkCommandRestrictions ?? false,

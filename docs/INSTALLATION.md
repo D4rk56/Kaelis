@@ -15,7 +15,7 @@
 3. Dans l'onglet **OAuth2** :
    - Notez le **Client ID** (`DISCORD_CLIENT_ID`) et le **Client Secret** (`DISCORD_CLIENT_SECRET`).
    - Ajoutez l'URL de redirection correspondant à `DISCORD_REDIRECT_URI` (ex. `http://localhost:3001/auth/callback`).
-4. Invitez le bot sur votre serveur avec les scopes `bot` et `applications.commands`.
+4. Invitez le bot sur votre serveur avec les scopes `bot` et `applications.commands` et la permission `Administrateur` (recommandée par défaut).
 
 ## 2. Installation du projet
 
