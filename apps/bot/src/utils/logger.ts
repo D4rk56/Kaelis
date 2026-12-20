@@ -1,4 +1,4 @@
-import { prisma } from '@bot/database';
+import { parseJsonArray, parseLogEnabledEvents, prisma } from '@bot/database';
 import { ChannelType, type Guild } from 'discord.js';
 import { baseEmbed, COLORS } from './embeds.js';
 
@@ -8,6 +8,8 @@ export type LogActionType =
   | 'KICK'
   | 'TIMEOUT'
   | 'WARN'
+  | 'UNWARN'
+  | 'NOTE'
   | 'CLEAR'
   | 'VOICE_MOVE'
   | 'MESSAGE_MOVE'
@@ -15,6 +17,7 @@ export type LogActionType =
   | 'AUTOMOD'
   | 'LOCK'
   | 'UNLOCK'
+  | 'LOCKDOWN'
   | 'SLOWMODE';
 
 export const ACTION_LABELS: Record<LogActionType, { label: string; emoji: string; color: number }> = {
@@ -23,6 +26,8 @@ export const ACTION_LABELS: Record<LogActionType, { label: string; emoji: string
   KICK: { label: 'Expulsion', emoji: '👢', color: 0xf97316 },
   TIMEOUT: { label: 'Exclusion temporaire', emoji: '🔇', color: 0xf59e0b },
   WARN: { label: 'Avertissement', emoji: '⚠️', color: 0xeab308 },
+  UNWARN: { label: 'Avertissement retiré', emoji: '🗑️', color: 0x22c55e },
+  NOTE: { label: 'Note de modération', emoji: '📝', color: 0x3b82f6 },
   CLEAR: { label: 'Suppression de messages', emoji: '🧹', color: 0x3b82f6 },
   VOICE_MOVE: { label: 'Déplacement vocal', emoji: '🎙️', color: 0x8b5cf6 },
   MESSAGE_MOVE: { label: 'Déplacement de messages', emoji: '📨', color: 0x06b6d4 },
@@ -30,6 +35,7 @@ export const ACTION_LABELS: Record<LogActionType, { label: string; emoji: string
   AUTOMOD: { label: 'Auto-Modération', emoji: '🤖', color: 0xf43f5e },
   LOCK: { label: 'Salon verrouillé', emoji: '🔒', color: 0x64748b },
   UNLOCK: { label: 'Salon déverrouillé', emoji: '🔓', color: 0x22c55e },
+  LOCKDOWN: { label: 'Verrouillage global', emoji: '🚨', color: 0xef4444 },
   SLOWMODE: { label: 'Mode lent', emoji: '🐢', color: 0x3b82f6 },
 };
 
@@ -69,6 +75,13 @@ export async function logModerationAction(params: LogActionParams): Promise<void
   try {
     const config = await prisma.guildConfig.findUnique({ where: { id: guild.id } });
     if (!config?.logChannelId) return;
+    if (!config.modLogs) return;
+
+    const ignoredChannels = parseJsonArray<string>(config.logIgnoredChannels);
+    if (channelId && ignoredChannels.includes(channelId)) return;
+
+    const enabledEvents = parseLogEnabledEvents(config.logEnabledEvents);
+    if (!enabledEvents.moderation) return;
 
     const channel = await guild.channels.fetch(config.logChannelId).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) return;

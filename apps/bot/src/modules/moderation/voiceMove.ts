@@ -35,7 +35,8 @@ export const voiceMoveCommands: SlashCommand[] = [
               .setDescription('Salon vocal de destination')
               .addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice)
               .setRequired(true),
-          ),
+          )
+          .addStringOption((opt) => opt.setName('raison').setDescription('Raison du déplacement')),
       )
       .addSubcommand((sub) =>
         sub
@@ -53,7 +54,8 @@ export const voiceMoveCommands: SlashCommand[] = [
               .setName('salon_source')
               .setDescription('Salon vocal source (par défaut : le vôtre)')
               .addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice),
-          ),
+          )
+          .addStringOption((opt) => opt.setName('raison').setDescription('Raison du déplacement')),
       )
       .addSubcommand((sub) =>
         sub
@@ -66,7 +68,8 @@ export const voiceMoveCommands: SlashCommand[] = [
               .setDescription('Salon vocal de destination')
               .addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice)
               .setRequired(true),
-          ),
+          )
+          .addStringOption((opt) => opt.setName('raison').setDescription('Raison du déplacement')),
       )
       .addSubcommand((sub) =>
         sub.setName('panneau').setDescription('Ouvrir un panneau interactif pour déplacer plusieurs membres'),
@@ -78,6 +81,7 @@ export const voiceMoveCommands: SlashCommand[] = [
       if (sub === 'membre') {
         const user = interaction.options.getUser('utilisateur', true);
         const targetChannel = interaction.options.getChannel('salon_cible', true) as VoiceBasedChannel;
+        const customReason = interaction.options.getString('raison');
         const member = await interaction.guild.members.fetch(user.id).catch(() => null);
 
         if (!member?.voice.channel) {
@@ -86,7 +90,7 @@ export const voiceMoveCommands: SlashCommand[] = [
         }
 
         const fromName = member.voice.channel.name;
-        await member.voice.setChannel(targetChannel.id, `Déplacé par ${interaction.user.tag}`);
+        await member.voice.setChannel(targetChannel.id, `Déplacé par ${interaction.user.tag}${customReason ? ` : ${customReason}` : ''}`);
 
         await logModerationAction({
           guild: interaction.guild,
@@ -96,7 +100,7 @@ export const voiceMoveCommands: SlashCommand[] = [
           targetId: user.id,
           targetTag: user.tag,
           channelId: targetChannel.id,
-          reason: `Déplacé de ${fromName} vers ${targetChannel.name}`,
+          reason: customReason ?? `Déplacé de ${fromName} vers ${targetChannel.name}`,
           metadata: { count: 1, from: fromName, to: targetChannel.name },
         });
 
@@ -108,6 +112,7 @@ export const voiceMoveCommands: SlashCommand[] = [
 
       if (sub === 'tous') {
         const targetChannel = interaction.options.getChannel('salon_cible', true) as VoiceBasedChannel;
+        const customReason = interaction.options.getString('raison');
         const caller = interaction.member as GuildMember;
         const sourceChannel =
           (interaction.options.getChannel('salon_source') as VoiceBasedChannel | null) ?? caller.voice.channel;
@@ -137,7 +142,7 @@ export const voiceMoveCommands: SlashCommand[] = [
           moderatorId: interaction.user.id,
           moderatorTag: interaction.user.tag,
           channelId: targetChannel.id,
-          reason: `Move groupé : ${moved} membre(s) de ${sourceChannel.name} vers ${targetChannel.name}`,
+          reason: customReason ?? `Move groupé : ${moved} membre(s) de ${sourceChannel.name} vers ${targetChannel.name}`,
           metadata: { count: moved, from: sourceChannel.name, to: targetChannel.name },
         });
 
@@ -150,6 +155,7 @@ export const voiceMoveCommands: SlashCommand[] = [
       if (sub === 'role') {
         const role = interaction.options.getRole('role', true);
         const targetChannel = interaction.options.getChannel('salon_cible', true) as VoiceBasedChannel;
+        const customReason = interaction.options.getString('raison');
         await interaction.guild.members.fetch();
 
         const members = interaction.guild.members.cache.filter(
@@ -172,7 +178,7 @@ export const voiceMoveCommands: SlashCommand[] = [
           moderatorId: interaction.user.id,
           moderatorTag: interaction.user.tag,
           channelId: targetChannel.id,
-          reason: `Move par rôle @${role.name} : ${moved} membre(s) vers ${targetChannel.name}`,
+          reason: customReason ?? `Move par rôle @${role.name} : ${moved} membre(s) vers ${targetChannel.name}`,
           metadata: { count: moved, role: role.name, to: targetChannel.name },
         });
 

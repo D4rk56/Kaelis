@@ -1,239 +1,426 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import type { GuildCommandConfigView, ModuleDefinition } from '@bot/database/catalog';
 import {
-  Activity,
-  BarChart3,
+  AlertTriangle,
+  ArrowLeft,
   Bot,
+  CheckCircle2,
   LayoutDashboard,
+  Loader2,
+  LogOut,
   MessageSquarePlus,
   ScrollText,
-  Search,
   Settings2,
-  ShieldCheck,
-  Ticket as TicketIcon,
+  Sliders,
+  Terminal,
+  X,
 } from 'lucide-react';
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+  ApiError,
+  AuthUser,
+  GuildConfigPatch,
+  GuildConfigView,
+  GuildSummary,
+  LogItem,
+  ReportItem,
+  StatsResponse,
+  TicketRow,
+  fetchAuthMe,
+  fetchGuildCommands,
+  fetchGuildConfig,
+  fetchGuilds,
+  fetchLogs,
+  fetchModeratorStats,
+  fetchReports,
+  fetchTickets,
+  getDiscordAvatarUrl,
+  logout,
+  patchGuildConfig,
+} from './api.js';
+import { AccessDeniedView } from './components/AccessDeniedView.js';
+import { CommandsConfiguratorTab } from './components/CommandsConfiguratorTab.js';
+import { CustomCommandsSnippetsTab } from './components/CustomCommandsSnippetsTab.js';
+import { EmbedBuilderTab } from './components/EmbedBuilderTab.js';
+import { GuildPicker } from './components/GuildPicker.js';
+import { LoginGate } from './components/LoginGate.js';
+import { LogsStatsTab } from './components/LogsStatsTab.js';
+import { ModulesSettingsTab } from './components/ModulesSettingsTab.js';
+import { OverviewTab } from './components/OverviewTab.js';
+import { ReportsTicketsTab } from './components/ReportsTicketsTab.js';
 
-type TabId = 'overview' | 'modules' | 'logs' | 'stats' | 'tickets' | 'embed';
+type TabId = 'overview' | 'modules' | 'commands' | 'custom' | 'reports' | 'logs' | 'embed';
 
-interface GuildSummary {
-  id: string;
-  name: string | null;
+function parseGuildIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/guilds\/([^/]+)(?:\/.*)?$/);
+  return match ? decodeURIComponent(match[1]) : null;
 }
-
-interface GuildConfig {
-  id: string;
-  name: string | null;
-  modModeration: boolean;
-  modAutomod: boolean;
-  modLevels: boolean;
-  modEconomy: boolean;
-  modTickets: boolean;
-  modWelcome: boolean;
-  modGiveaways: boolean;
-  modSuggestions: boolean;
-  modBirthdays: boolean;
-  modTempVoice: boolean;
-  modGames: boolean;
-  logChannelId: string | null;
-  welcomeChannelId: string | null;
-  welcomeMessage: string;
-  currencyName: string;
-  currencySymbol: string;
-}
-
-interface LogItem {
-  id: string;
-  action: string;
-  moderatorId: string;
-  moderatorTag: string;
-  targetTag: string | null;
-  reason: string | null;
-  createdAt: string;
-}
-
-interface ModeratorStat {
-  moderatorId: string;
-  moderatorTag: string;
-  total: number;
-  byAction: Record<string, number>;
-  ticketsClosed: number;
-  movesCount: number;
-}
-
-interface StatsResponse {
-  range: string;
-  totalActions: number;
-  moderators: ModeratorStat[];
-  totalsByAction: Record<string, number>;
-  dailySeries: Array<{ date: string; total: number; sanctions: number; moves: number; tickets: number }>;
-}
-
-interface TicketRow {
-  id: string;
-  channelId: string;
-  creatorTag: string;
-  claimedTag: string | null;
-  category: string;
-  status: string;
-  transcript: string;
-  createdAt: string;
-}
-
-const ACTION_META: Record<string, { label: string; color: string }> = {
-  BAN: { label: 'Ban', color: 'bg-red-500/15 text-red-300 border-red-500/30' },
-  UNBAN: { label: 'Déban', color: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  KICK: { label: 'Kick', color: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
-  TIMEOUT: { label: 'Exclusion', color: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  WARN: { label: 'Warn', color: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30' },
-  CLEAR: { label: 'Purge', color: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
-  VOICE_MOVE: { label: 'Move Vocal', color: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-  MESSAGE_MOVE: { label: 'Move Msg', color: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
-  TICKET_CLOSE: { label: 'Ticket Fermé', color: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  AUTOMOD: { label: 'Auto-Mod', color: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
-};
-
-const MODULE_LIST: Array<{ key: keyof GuildConfig; title: string; desc: string }> = [
-  { key: 'modModeration', title: 'Modération & Moves', desc: 'Sanctions, move vocal simplifié et déplacement de messages.' },
-  { key: 'modAutomod', title: 'Auto-Modération', desc: 'Anti-spam, anti-invitations, anti-liens, anti-majuscules et anti-raid.' },
-  { key: 'modLevels', title: 'Niveaux (XP)', desc: 'Progression texte, classement paginé et rôles de récompense.' },
-  { key: 'modEconomy', title: 'Économie & Boutique', desc: 'Crédits, /journalier avec série, /travailler et inventaire.' },
-  { key: 'modTickets', title: 'Tickets de Support', desc: 'Salons privés, prise en charge staff et transcripts archivés.' },
-  { key: 'modWelcome', title: 'Bienvenue & Au revoir', desc: 'Messages personnalisés avec variables et auto-rôles.' },
-  { key: 'modGiveaways', title: 'Concours (Giveaways)', desc: 'Tirages au sort interactifs avec bouton de participation.' },
-  { key: 'modSuggestions', title: 'Suggestions', desc: 'Votes communautaires Pour/Contre et décisions staff.' },
-  { key: 'modBirthdays', title: 'Anniversaires', desc: 'Enregistrement et liste des anniversaires du serveur.' },
-  { key: 'modTempVoice', title: 'Vocaux Temporaires', desc: 'Création automatique + panneau de contrôle par boutons.' },
-  { key: 'modGames', title: 'Mini-Jeux', desc: 'Morpion, Pierre-Feuille-Ciseaux et Quiz culture générale.' },
-];
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('overview');
+  // Auth state
+  const [authStatus, setAuthStatus] = useState<'loading' | 'unauthenticated' | 'authenticated'>('loading');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  // Navigation & Guild Picker state
+  const [routeGuildId, setRouteGuildId] = useState<string | null>(() =>
+    parseGuildIdFromPath(window.location.pathname),
+  );
   const [guilds, setGuilds] = useState<GuildSummary[]>([]);
-  const [guildId, setGuildId] = useState<string>('');
-  const [config, setConfig] = useState<GuildConfig | null>(null);
-  const [logs, setLogs] = useState<LogItem[]>([]);
-  const [logAction, setLogAction] = useState<string>('ALL');
-  const [logSearch, setLogSearch] = useState<string>('');
-  const [stats, setStats] = useState<StatsResponse | null>(null);
-  const [statsRange, setStatsRange] = useState<string>('30d');
-  const [tickets, setTickets] = useState<TicketRow[]>([]);
-  const [selectedTicket, setSelectedTicket] = useState<TicketRow | null>(null);
+  const [guildsLoading, setGuildsLoading] = useState<boolean>(false);
   const [demoMode, setDemoMode] = useState<boolean>(false);
 
-  // Aperçu Embed
-  const [embedTitle, setEmbedTitle] = useState('Annonce importante');
-  const [embedDesc, setEmbedDesc] = useState('Bienvenue sur **Kaelis** ! Configurez vos modules et suivez toute l’activité de votre staff depuis ce panel.');
-  const [embedColor, setEmbedColor] = useState('#5865f2');
+  // Guild Dashboard state
+  const [tab, setTab] = useState<TabId>('overview');
+  const [guildLoading, setGuildLoading] = useState<boolean>(false);
+  const [accessDeniedReason, setAccessDeniedReason] = useState<string | null>(null);
+  const [guildLoadError, setGuildLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/guilds')
-      .then((r) => r.json())
-      .then((d) => {
-        setGuilds(d.guilds ?? []);
-        setDemoMode(Boolean(d.demoMode));
-        if (d.guilds?.[0]?.id) setGuildId(d.guilds[0].id);
-      })
-      .catch(() => null);
+  const [config, setConfig] = useState<GuildConfigView | null>(null);
+  const [modules, setModules] = useState<ModuleDefinition[]>([]);
+  const [commands, setCommands] = useState<GuildCommandConfigView[]>([]);
+  const [reports, setReports] = useState<ReportItem[]>([]);
+  const [tickets, setTickets] = useState<TicketRow[]>([]);
+  const [logs, setLogs] = useState<LogItem[]>([]);
+  const [logsTotal, setLogsTotal] = useState(0);
+  const [logsPage, setLogsPage] = useState(1);
+  const [logsTotalPages, setLogsTotalPages] = useState(1);
+  const [logAction, setLogAction] = useState('ALL');
+  const [logSearch, setLogSearch] = useState('');
+  const [stats, setStats] = useState<StatsResponse | null>(null);
+  const [statsRange, setStatsRange] = useState('30d');
+
+  // Toast notifications
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const notify = useCallback((msg: { type: 'success' | 'error'; text: string }) => {
+    setToast(msg);
   }, []);
 
   useEffect(() => {
-    if (!guildId) return;
-    fetch(`/api/guilds/${guildId}/config`)
-      .then((r) => r.json())
-      .then(setConfig)
-      .catch(() => null);
-    fetch(`/api/guilds/${guildId}/tickets`)
-      .then((r) => r.json())
-      .then((d) => setTickets(d.tickets ?? []))
-      .catch(() => null);
-  }, [guildId]);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Sync browser back/forward navigation
+  useEffect(() => {
+    function handlePopState() {
+      setRouteGuildId(parseGuildIdFromPath(window.location.pathname));
+      setAccessDeniedReason(null);
+      setGuildLoadError(null);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+    }
+    setRouteGuildId(parseGuildIdFromPath(path));
+    setAccessDeniedReason(null);
+    setGuildLoadError(null);
+  }, []);
+
+  const loadAuthorizedGuilds = useCallback(async () => {
+    setGuildsLoading(true);
+    try {
+      const res = await fetchGuilds();
+      setGuilds(res.guilds ?? []);
+      setDemoMode(Boolean(res.demoMode));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setAuthStatus('unauthenticated');
+        setUser(null);
+        setAuthError(err.message);
+      }
+    } finally {
+      setGuildsLoading(false);
+    }
+  }, []);
+
+  // Auth gate on mount
+  useEffect(() => {
+    let active = true;
+    setAuthStatus('loading');
+    fetchAuthMe()
+      .then((res) => {
+        if (!active) return;
+        if (res.authenticated && res.user) {
+          setUser(res.user);
+          setAuthStatus('authenticated');
+          setAuthError(null);
+          void loadAuthorizedGuilds();
+        } else {
+          setAuthStatus('unauthenticated');
+          setUser(null);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setAuthStatus('unauthenticated');
+        setUser(null);
+        if (err instanceof ApiError && err.status !== 401) {
+          setAuthError(err.message);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loadAuthorizedGuilds]);
+
+  // Load guild config, commands, reports, tickets when routeGuildId changes
+  const loadGuildDashboard = useCallback(async (guildId: string) => {
+    setGuildLoading(true);
+    setAccessDeniedReason(null);
+    setGuildLoadError(null);
+
+    try {
+      const [cfgRes, cmdsRes, repRes, tktRes] = await Promise.all([
+        fetchGuildConfig(guildId),
+        fetchGuildCommands(guildId),
+        fetchReports(guildId).catch(() => ({ reports: [] as ReportItem[] })),
+        fetchTickets(guildId).catch(() => ({ tickets: [] as TicketRow[] })),
+      ]);
+      setConfig(cfgRes.config);
+      setModules(cfgRes.modules ?? []);
+      setCommands(cmdsRes.commands ?? []);
+      setReports(repRes.reports ?? []);
+      setTickets(tktRes.tickets ?? []);
+      setLogsPage(1);
+    } catch (err) {
+      setConfig(null);
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          setAuthStatus('unauthenticated');
+          setUser(null);
+          setAuthError(err.message);
+          return;
+        }
+        if (err.status === 403) {
+          setAccessDeniedReason(err.message);
+          return;
+        }
+        setGuildLoadError(err.message);
+      } else {
+        setGuildLoadError('Impossible de charger la configuration du serveur.');
+      }
+    } finally {
+      setGuildLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!guildId) return;
-    const qs = new URLSearchParams({ action: logAction, search: logSearch, limit: '60' });
-    fetch(`/api/guilds/${guildId}/logs?${qs}`)
-      .then((r) => r.json())
-      .then((d) => setLogs(d.logs ?? []))
-      .catch(() => null);
-  }, [guildId, logAction, logSearch]);
+    if (authStatus !== 'authenticated' || !routeGuildId) return;
+    void loadGuildDashboard(routeGuildId);
+  }, [authStatus, routeGuildId, loadGuildDashboard]);
 
+  // Load logs on filter/page change
   useEffect(() => {
-    if (!guildId) return;
-    fetch(`/api/guilds/${guildId}/stats/moderators?range=${statsRange}`)
-      .then((r) => r.json())
+    if (authStatus !== 'authenticated' || !routeGuildId || !config) return;
+    fetchLogs(routeGuildId, {
+      action: logAction,
+      search: logSearch,
+      page: logsPage,
+      limit: 50,
+    })
+      .then((res) => {
+        setLogs(res.logs ?? []);
+        setLogsTotal(res.total ?? 0);
+        setLogsTotalPages(res.totalPages ?? 1);
+      })
+      .catch(() => null);
+  }, [authStatus, routeGuildId, config, logAction, logSearch, logsPage]);
+
+  // Load stats on range change
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !routeGuildId || !config) return;
+    fetchModeratorStats(routeGuildId, statsRange)
       .then(setStats)
       .catch(() => null);
-  }, [guildId, statsRange]);
+  }, [authStatus, routeGuildId, config, statsRange]);
 
-  async function toggleModule(key: keyof GuildConfig) {
-    if (!config || !guildId) return;
-    const nextVal = !config[key];
-    setConfig({ ...config, [key]: nextVal });
-    await fetch(`/api/guilds/${guildId}/config`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [key]: nextVal }),
-    });
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch {
+      // Ignore network errors on logout and clear local session state
+    }
+    setUser(null);
+    setAuthStatus('unauthenticated');
+    setGuilds([]);
+    setConfig(null);
+    setCommands([]);
+    setAccessDeniedReason(null);
+    window.history.pushState(null, '', '/');
+    setRouteGuildId(null);
   }
 
-  const activeModulesCount = useMemo(() => {
-    if (!config) return 0;
-    return MODULE_LIST.filter((m) => Boolean(config[m.key])).length;
-  }, [config]);
+  async function handleSaveGuildConfig(patch: GuildConfigPatch) {
+    if (!routeGuildId) return;
+    const res = await patchGuildConfig(routeGuildId, patch);
+    setConfig(res.config);
+    if (res.modules) setModules(res.modules);
+  }
+
+  // 1. Loading Auth Gate
+  if (authStatus === 'loading') {
+    return (
+      <div className="min-h-screen bg-[#0b0e14] text-slate-200 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={28} className="animate-spin text-indigo-400" />
+        <p className="text-sm text-slate-400">Vérification de votre session Discord...</p>
+      </div>
+    );
+  }
+
+  // 2. Unauthenticated -> Discord OAuth2 Login Gate
+  if (authStatus === 'unauthenticated' || !user) {
+    return <LoginGate errorMessage={authError} />;
+  }
+
+  // 3. No guild selected -> Guild Picker
+  if (!routeGuildId) {
+    return (
+      <GuildPicker
+        user={user}
+        guilds={guilds}
+        loading={guildsLoading}
+        onSelectGuild={(id) => {
+          setTab('overview');
+          navigateTo(`/guilds/${encodeURIComponent(id)}`);
+        }}
+        onRefresh={() => void loadAuthorizedGuilds()}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  // 4. Direct `/guilds/:id` Access Denied (403)
+  if (accessDeniedReason) {
+    return (
+      <AccessDeniedView
+        guildId={routeGuildId}
+        reason={accessDeniedReason}
+        onBackToGuilds={() => {
+          navigateTo('/');
+          void loadAuthorizedGuilds();
+        }}
+        onRetry={() => void loadGuildDashboard(routeGuildId)}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  // 5. Loading Guild Dashboard
+  if (guildLoading || (!config && !guildLoadError)) {
+    return (
+      <div className="min-h-screen bg-[#0b0e14] text-slate-200 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={28} className="animate-spin text-indigo-400" />
+        <p className="text-sm text-slate-400">Chargement du serveur {routeGuildId}...</p>
+      </div>
+    );
+  }
+
+  // 6. Unexpected error (e.g. 500)
+  if (guildLoadError || !config) {
+    return (
+      <div className="min-h-screen bg-[#0b0e14] text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-4 text-center">
+          <AlertTriangle size={32} className="mx-auto text-amber-400" />
+          <h2 className="text-lg font-bold">Erreur de chargement</h2>
+          <p className="text-sm text-slate-400">{guildLoadError ?? 'Serveur introuvable.'}</p>
+          <div className="flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigateTo('/')}
+              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 cursor-pointer"
+            >
+              Retour aux serveurs
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadGuildDashboard(routeGuildId)}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              Réessayer
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'Vue d’ensemble', icon: <LayoutDashboard size={18} /> },
-    { id: 'modules', label: 'Modules', icon: <Settings2 size={18} /> },
-    { id: 'logs', label: 'Centre de Logs', icon: <ScrollText size={18} /> },
-    { id: 'stats', label: 'Stats Modérateurs', icon: <BarChart3 size={18} /> },
-    { id: 'tickets', label: 'Tickets', icon: <TicketIcon size={18} /> },
-    { id: 'embed', label: 'Embed Builder', icon: <MessageSquarePlus size={18} /> },
+    { id: 'modules', label: 'Modules & Paramètres', icon: <Settings2 size={18} /> },
+    { id: 'commands', label: 'Commandes', icon: <Sliders size={18} /> },
+    { id: 'custom', label: 'Perso & Snippets', icon: <Terminal size={18} /> },
+    { id: 'reports', label: 'Signalements & Tickets', icon: <AlertTriangle size={18} /> },
+    { id: 'logs', label: 'Logs & Stats Staff', icon: <ScrollText size={18} /> },
+    { id: 'embed', label: 'Constructeur d’Embed', icon: <MessageSquarePlus size={18} /> },
   ];
+
+  const avatarUrl = getDiscordAvatarUrl(user);
 
   return (
     <div className="flex min-h-screen bg-[#0b0e14] text-slate-100">
       {/* Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-slate-800/80 bg-[#0f131b] p-4 flex flex-col">
-        <div className="flex items-center gap-3 px-2 py-3 mb-4">
-          <div className="h-10 w-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
-            <Bot size={22} />
+      <aside className="w-72 shrink-0 border-r border-slate-800/80 bg-[#0f131b] p-4 flex flex-col">
+        <div className="flex items-center justify-between px-2 py-2 mb-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+              <Bot size={22} />
+            </div>
+            <div>
+              <h1 className="font-bold text-base tracking-tight text-white">Kaelis</h1>
+              <p className="text-[11px] text-slate-400">Dashboard Production FR</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-base tracking-tight">Kaelis</h1>
-            <p className="text-xs text-slate-400">Dashboard 100% FR</p>
-          </div>
+
+          <button
+            type="button"
+            onClick={() => navigateTo('/')}
+            title="Changer de serveur"
+            className="rounded-lg border border-slate-800 bg-slate-900/70 hover:bg-slate-800 p-2 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <ArrowLeft size={15} />
+          </button>
         </div>
 
-        {guilds.length > 0 && (
-          <select
-            value={guildId}
-            onChange={(e) => setGuildId(e.target.value)}
-            className="mb-5 w-full rounded-lg bg-slate-900 border border-slate-700/70 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-          >
-            {guilds.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name ?? g.id}
-              </option>
-            ))}
-          </select>
-        )}
+        {/* Guild switcher */}
+        <div className="mb-5">
+          {guilds.length > 0 ? (
+            <select
+              value={routeGuildId}
+              onChange={(e) => {
+                setTab('overview');
+                navigateTo(`/guilds/${encodeURIComponent(e.target.value)}`);
+              }}
+              className="w-full rounded-xl bg-slate-900 border border-slate-700/70 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+            >
+              {!guilds.some((g) => g.id === routeGuildId) && (
+                <option value={routeGuildId}>{config.name ?? routeGuildId}</option>
+              )}
+              {guilds.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name ?? g.id}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm font-medium text-slate-200 truncate">
+              {config.name ?? routeGuildId}
+            </div>
+          )}
+        </div>
 
         <nav className="space-y-1 flex-1">
           {navItems.map((item) => (
             <button
               key={item.id}
+              type="button"
               onClick={() => setTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
                 tab === item.id
                   ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
                   : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 border border-transparent'
@@ -246,344 +433,138 @@ export default function App() {
         </nav>
 
         {demoMode && (
-          <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-            Mode démo local actif avec données d’exemple.
+          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            Mode démo activé (authentifié).
           </div>
         )}
+
+        {/* User profile + Logout */}
+        <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={user.username} className="h-8 w-8 rounded-full object-cover shrink-0" />
+            ) : (
+              <div className="h-8 w-8 rounded-full bg-indigo-600/30 flex items-center justify-center text-xs font-bold text-indigo-300 shrink-0">
+                {user.username.slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-white truncate">{user.globalName || user.username}</p>
+              <p className="text-[10px] text-emerald-400">Administrateur</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            title="Se déconnecter"
+            className="rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 p-2 text-rose-300 transition cursor-pointer shrink-0"
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
       </aside>
 
-      {/* Main */}
-      <main className="flex-1 p-8 overflow-auto">
-        {tab === 'overview' && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold">Vue d’ensemble</h2>
-              <p className="text-sm text-slate-400 mt-1">Pilotage complet de votre serveur Discord et suivi de la modération.</p>
-            </div>
+      {/* Main content */}
+      <main className="flex-1 p-6 md:p-8 overflow-auto">
+        <div className="max-w-7xl mx-auto">
+          {tab === 'overview' && (
+            <OverviewTab
+              config={config}
+              modules={modules}
+              commands={commands}
+              stats={stats}
+              tickets={tickets}
+              reports={reports}
+              onNavigateTab={(target) => setTab(target)}
+            />
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <StatCard title="Actions enregistrées" value={stats?.totalActions ?? 0} icon={<Activity size={18} className="text-indigo-400" />} />
-              <StatCard title="Modules actifs" value={`${activeModulesCount} / ${MODULE_LIST.length}`} icon={<Settings2 size={18} className="text-emerald-400" />} />
-              <StatCard title="Modérateurs actifs" value={stats?.moderators.length ?? 0} icon={<ShieldCheck size={18} className="text-amber-400" />} />
-              <StatCard title="Tickets archivés/ouverts" value={tickets.length} icon={<TicketIcon size={18} className="text-cyan-400" />} />
-            </div>
+          {tab === 'modules' && (
+            <ModulesSettingsTab
+              guildId={routeGuildId}
+              config={config}
+              modules={modules}
+              onSaveConfig={handleSaveGuildConfig}
+              onNotify={notify}
+            />
+          )}
 
-            <div className="rounded-xl border border-slate-800 bg-[#121722] p-5">
-              <h3 className="font-semibold mb-4">Activité récente de la modération</h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={stats?.dailySeries ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-                    <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={12} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: 8 }} />
-                    <Line type="monotone" dataKey="sanctions" name="Sanctions" stroke="#f43f5e" strokeWidth={2} />
-                    <Line type="monotone" dataKey="moves" name="Moves" stroke="#8b5cf6" strokeWidth={2} />
-                    <Line type="monotone" dataKey="tickets" name="Tickets" stroke="#10b981" strokeWidth={2} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        )}
+          {tab === 'commands' && (
+            <CommandsConfiguratorTab
+              guildId={routeGuildId}
+              config={config}
+              commands={commands}
+              onCommandsUpdated={setCommands}
+              onNotify={notify}
+            />
+          )}
 
-        {tab === 'modules' && config && (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold">Modules & Fonctionnalités</h2>
-              <p className="text-sm text-slate-400 mt-1">Activez ou désactivez chaque module en un clic (synchronisé avec SQLite).</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {MODULE_LIST.map((m) => {
-                const enabled = Boolean(config[m.key]);
-                return (
-                  <div key={m.key} className="rounded-xl border border-slate-800 bg-[#121722] p-5 flex flex-col justify-between gap-4">
-                    <div>
-                      <h3 className="font-semibold text-base">{m.title}</h3>
-                      <p className="text-sm text-slate-400 mt-1">{m.desc}</p>
-                    </div>
-                    <button
-                      onClick={() => void toggleModule(m.key)}
-                      className={`self-start px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                        enabled
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                          : 'bg-slate-800 text-slate-400 border-slate-700'
-                      }`}
-                    >
-                      {enabled ? '🟢 Activé' : '🔴 Désactivé'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+          {tab === 'custom' && (
+            <CustomCommandsSnippetsTab
+              guildId={routeGuildId}
+              config={config}
+              onNotify={notify}
+            />
+          )}
 
-        {tab === 'logs' && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-bold">Centre de Logs</h2>
-                <p className="text-sm text-slate-400 mt-1">Consultez et filtrez toutes les actions de modération, moves et auto-mod.</p>
-              </div>
-              <div className="flex gap-3">
-                <div className="relative">
-                  <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
-                  <input
-                    value={logSearch}
-                    onChange={(e) => setLogSearch(e.target.value)}
-                    placeholder="Rechercher raison, modérateur..."
-                    className="pl-9 pr-3 py-2 rounded-lg bg-[#121722] border border-slate-700 text-sm focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <select
-                  value={logAction}
-                  onChange={(e) => setLogAction(e.target.value)}
-                  className="rounded-lg bg-[#121722] border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="ALL">Toutes les actions</option>
-                  {Object.entries(ACTION_META).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {tab === 'reports' && (
+            <ReportsTicketsTab
+              guildId={routeGuildId}
+              reports={reports}
+              tickets={tickets}
+              onReportsUpdated={setReports}
+              onNotify={notify}
+            />
+          )}
 
-            <div className="rounded-xl border border-slate-800 bg-[#121722] overflow-hidden">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-900/70 text-slate-400 text-xs uppercase">
-                  <tr>
-                    <th className="px-4 py-3">Action</th>
-                    <th className="px-4 py-3">Modérateur</th>
-                    <th className="px-4 py-3">Cible</th>
-                    <th className="px-4 py-3">Raison / Détails</th>
-                    <th className="px-4 py-3">Date</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {logs.map((log) => {
-                    const meta = ACTION_META[log.action] ?? { label: log.action, color: 'bg-slate-700 text-slate-200 border-slate-600' };
-                    return (
-                      <tr key={log.id} className="hover:bg-slate-800/30">
-                        <td className="px-4 py-3">
-                          <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium border ${meta.color}`}>
-                            {meta.label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-medium">{log.moderatorTag}</td>
-                        <td className="px-4 py-3 text-slate-300">{log.targetTag ?? '—'}</td>
-                        <td className="px-4 py-3 text-slate-300">{log.reason ?? '—'}</td>
-                        <td className="px-4 py-3 text-slate-400 text-xs">
-                          {new Date(log.createdAt).toLocaleString('fr-FR')}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {logs.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                        Aucun log ne correspond à vos filtres.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+          {tab === 'logs' && (
+            <LogsStatsTab
+              logs={logs}
+              logsTotal={logsTotal}
+              logsPage={logsPage}
+              logsTotalPages={logsTotalPages}
+              logAction={logAction}
+              logSearch={logSearch}
+              onLogActionChange={(a) => {
+                setLogAction(a);
+                setLogsPage(1);
+              }}
+              onLogSearchChange={(s) => {
+                setLogSearch(s);
+                setLogsPage(1);
+              }}
+              onLogsPageChange={setLogsPage}
+              stats={stats}
+              statsRange={statsRange}
+              onStatsRangeChange={setStatsRange}
+            />
+          )}
 
-        {tab === 'stats' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold">Statistiques des Modérateurs</h2>
-                <p className="text-sm text-slate-400 mt-1">Analyse de l’activité du staff (sanctions, moves, tickets traités).</p>
-              </div>
-              <div className="flex gap-2">
-                {[
-                  { id: '7d', label: '7 jours' },
-                  { id: '30d', label: '30 jours' },
-                  { id: 'all', label: 'Tout' },
-                ].map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => setStatsRange(r.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border ${
-                      statsRange === r.id
-                        ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                        : 'bg-[#121722] text-slate-400 border-slate-700'
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-[#121722] p-5">
-              <h3 className="font-semibold mb-4">Nombre d’actions par modérateur</h3>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={stats?.moderators ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" />
-                    <XAxis dataKey="moderatorTag" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={12} />
-                    <Tooltip contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: 8 }} />
-                    <Bar dataKey="total" name="Actions totales" fill="#6366f1" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="movesCount" name="Déplacements" fill="#06b6d4" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="ticketsClosed" name="Tickets fermés" fill="#10b981" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-[#121722] overflow-hidden">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-slate-900/70 text-slate-400 text-xs uppercase">
-                  <tr>
-                    <th className="px-4 py-3">Rang</th>
-                    <th className="px-4 py-3">Modérateur</th>
-                    <th className="px-4 py-3">Total</th>
-                    <th className="px-4 py-3">Bans / Kicks</th>
-                    <th className="px-4 py-3">Warns / Exclusions</th>
-                    <th className="px-4 py-3">Moves</th>
-                    <th className="px-4 py-3">Tickets fermés</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {(stats?.moderators ?? []).map((m, idx) => (
-                    <tr key={m.moderatorId} className="hover:bg-slate-800/30">
-                      <td className="px-4 py-3 font-bold text-indigo-400">#{idx + 1}</td>
-                      <td className="px-4 py-3 font-medium">{m.moderatorTag}</td>
-                      <td className="px-4 py-3 font-semibold">{m.total}</td>
-                      <td className="px-4 py-3">{(m.byAction.BAN ?? 0) + (m.byAction.KICK ?? 0)}</td>
-                      <td className="px-4 py-3">{(m.byAction.WARN ?? 0) + (m.byAction.TIMEOUT ?? 0)}</td>
-                      <td className="px-4 py-3">{m.movesCount}</td>
-                      <td className="px-4 py-3">{m.ticketsClosed}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {tab === 'tickets' && (
-          <div className="space-y-5">
-            <h2 className="text-2xl font-bold">Tickets & Transcripts</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="space-y-3">
-                {tickets.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setSelectedTicket(t)}
-                    className={`w-full text-left rounded-xl border p-4 transition ${
-                      selectedTicket?.id === t.id
-                        ? 'border-indigo-500 bg-indigo-500/10'
-                        : 'border-slate-800 bg-[#121722] hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold">{t.category} — {t.creatorTag}</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-md ${t.status === 'OPEN' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300'}`}>
-                        {t.status === 'OPEN' ? 'Ouvert' : 'Fermé'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">Pris en charge par : {t.claimedTag ?? 'En attente'}</p>
-                  </button>
-                ))}
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-[#121722] p-5">
-                <h3 className="font-semibold mb-3">Transcript</h3>
-                {selectedTicket ? (
-                  <div className="space-y-3">
-                    {(() => {
-                      try {
-                        const msgs = JSON.parse(selectedTicket.transcript) as Array<{ authorTag: string; content: string; createdAt: string }>;
-                        if (msgs.length === 0) return <p className="text-sm text-slate-500">Aucun message archivé.</p>;
-                        return msgs.map((m, i) => (
-                          <div key={i} className="rounded-lg bg-slate-900/70 p-3 text-sm">
-                            <div className="flex justify-between text-xs text-slate-400 mb-1">
-                              <span className="font-semibold text-indigo-300">{m.authorTag}</span>
-                              <span>{new Date(m.createdAt).toLocaleString('fr-FR')}</span>
-                            </div>
-                            <p>{m.content}</p>
-                          </div>
-                        ));
-                      } catch {
-                        return <p className="text-sm text-slate-500">Transcript illisible.</p>;
-                      }
-                    })()}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-500">Sélectionnez un ticket à gauche pour lire son transcript.</p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {tab === 'embed' && (
-          <div className="space-y-5">
-            <h2 className="text-2xl font-bold">Constructeur d’Embeds</h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="rounded-xl border border-slate-800 bg-[#121722] p-5 space-y-4">
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">Titre</label>
-                  <input
-                    value={embedTitle}
-                    onChange={(e) => setEmbedTitle(e.target.value)}
-                    className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">Description</label>
-                  <textarea
-                    value={embedDesc}
-                    onChange={(e) => setEmbedDesc(e.target.value)}
-                    rows={5}
-                    className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-slate-400 block mb-1">Couleur</label>
-                  <input
-                    type="color"
-                    value={embedColor}
-                    onChange={(e) => setEmbedColor(e.target.value)}
-                    className="h-10 w-20 rounded bg-slate-900 border border-slate-700 cursor-pointer"
-                  />
-                </div>
-                <p className="text-xs text-slate-400">
-                  Astuce : vous pouvez aussi créer un embed directement dans Discord avec la commande <code>/embed</code>.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-[#313338] p-6">
-                <p className="text-xs text-slate-300 mb-3">Aperçu style Discord</p>
-                <div className="rounded bg-[#2b2d31] p-4 border-l-4" style={{ borderLeftColor: embedColor }}>
-                  <h4 className="font-bold text-white text-sm">{embedTitle || 'Sans titre'}</h4>
-                  <p className="text-sm text-slate-200 mt-1 whitespace-pre-wrap">{embedDesc}</p>
-                  <p className="text-[11px] text-slate-400 mt-3">Kaelis • Bot Discord Moderne FR</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+          {tab === 'embed' && <EmbedBuilderTab />}
+        </div>
       </main>
-    </div>
-  );
-}
 
-function StatCard({ title, value, icon }: { title: string; value: string | number; icon: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-[#121722] p-5">
-      <div className="flex items-center justify-between text-slate-400 text-sm">
-        <span>{title}</span>
-        {icon}
-      </div>
-      <p className="text-2xl font-bold mt-2">{value}</p>
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold shadow-2xl ${
+            toast.type === 'success'
+              ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
+              : 'border-rose-500/40 bg-rose-950/90 text-rose-200'
+          }`}
+        >
+          {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+          <span>{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="ml-2 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

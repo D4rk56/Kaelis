@@ -4,17 +4,23 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
-  ModalBuilder,
   PermissionFlagsBits,
   SlashCommandBuilder,
-  StringSelectMenuBuilder,
-  TextInputBuilder,
-  TextInputStyle,
+  type Client,
+  type GuildMember,
   type TextChannel,
 } from 'discord.js';
 import type { BotModule } from '../../core/BotClient.js';
 import { baseEmbed, COLORS, errorEmbed, infoEmbed, successEmbed } from '../../utils/embeds.js';
 import { getOrCreateGuildConfig, getOrCreateProfile } from '../../utils/guild.js';
+import {
+  applyPollVote,
+  buildPollEmbed,
+  formatBirthdayKey,
+  parsePollOptionsInput,
+  parseVotesMap,
+  type PollOption,
+} from './logic.js';
 
 export const communityModule: BotModule = {
   name: 'community',
@@ -24,48 +30,157 @@ export const communityModule: BotModule = {
       category: 'Communauté',
       data: new SlashCommandBuilder()
         .setName('concours')
-        .setDescription('Organiser des concours (giveaways)')
+        .setDescription('Créer, terminer, relancer et lister les concours (giveaways)')
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageEvents)
         .addSubcommand((sub) =>
           sub
             .setName('creer')
             .setDescription('Lancer un nouveau concours')
             .addStringOption((opt) => opt.setName('lot').setDescription('Récompense à gagner').setRequired(true))
-            .addIntegerOption((opt) => opt.setName('minutes').setDescription('Durée en minutes').setRequired(true).setMinValue(1).setMaxValue(43200))
-            .addIntegerOption((opt) => opt.setName('gagnants').setDescription('Nombre de gagnants').setMinValue(1).setMaxValue(20)),
+            .addIntegerOption((opt) =>
+              opt.setName('minutes').setDescription('Durée en minutes').setRequired(true).setMinValue(1).setMaxValue(43200),
+            )
+            .addIntegerOption((opt) =>
+              opt.setName('gagnants').setDescription('Nombre de gagnants').setMinValue(1).setMaxValue(20),
+            )
+            .addRoleOption((opt) => opt.setName('role_requis').setDescription('Rôle requis pour participer'))
+            .addIntegerOption((opt) =>
+              opt.setName('niveau_requis').setDescription('Niveau minimal requis pour participer').setMinValue(1).setMaxValue(1000),
+            )
+            .addStringOption((opt) =>
+              opt
+                .setName('type_lot')
+                .setDescription('Type de récompense')
+                .addChoices(
+                  { name: 'Cadeau / Texte', value: 'TEXT' },
+                  { name: 'Crédits économie', value: 'CREDITS' },
+                  { name: 'Rôle Discord', value: 'ROLE' },
+                  { name: 'Nitro / Abonnement', value: 'NITRO' },
+                ),
+            ),
         )
         .addSubcommand((sub) =>
           sub
             .setName('terminer')
             .setDescription('Terminer un concours immédiatement')
             .addStringOption((opt) => opt.setName('message_id').setDescription('ID du message du concours').setRequired(true)),
-        ),
-      async execute(interaction) {
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('relancer')
+            .setDescription('Tirer un nouveau gagnant pour un concours terminé')
+            .addStringOption((opt) => opt.setName('message_id').setDescription('ID du message du concours').setRequired(true)),
+        )
+        .addSubcommand((sub) => sub.setName('liste').setDescription('Lister les concours actifs du serveur')),
+      async execute(interaction, client, ctx) {
         if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
         const sub = interaction.options.getSubcommand();
+        const dmWinners = Boolean(ctx?.customParams.dmWinners ?? true);
+
+        if (sub === 'liste') {
+          const active = await prisma.giveaway.findMany({
+            where: { guildId: interaction.guild.id, ended: false },
+            orderBy: { endsAt: 'asc' },
+            take: 15,
+          });
+          if (active.length === 0) {
+            await interaction.reply({ embeds: [infoEmbed('Concours actifs', 'Aucun concours en cours actuellement.')], ephemeral: true });
+            return;
+          }
+          const lines = active.map((gw) => {
+            const count = parseJsonArray<string>(gw.participants).length;
+            const ts = Math.floor(gw.endsAt.getTime() / 1000);
+            return `• **${gw.prize}** (${gw.winnerCount} gagnant(s)) — **${count}** participant(s) • Fin <t:${ts}:R> • ID : \`${gw.messageId}\``;
+          });
+          await interaction.reply({ embeds: [infoEmbed('🎉 Concours actifs', lines.join('\n'))], ephemeral: true });
+          return;
+        }
 
         if (sub === 'terminer') {
           const msgId = interaction.options.getString('message_id', true).trim();
-          const gw = await prisma.giveaway.findUnique({ where: { messageId: msgId } });
+          const gw = await prisma.giveaway.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
           if (!gw) {
             await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], ephemeral: true });
             return;
           }
-          await endGiveaway(interaction.client, gw.id);
+          if (gw.ended) {
+            await interaction.reply({ embeds: [infoEmbed('Déjà terminé', 'Ce concours est déjà terminé.')], ephemeral: true });
+            return;
+          }
+          await endGiveaway(client, gw.id, dmWinners);
           await interaction.reply({ embeds: [successEmbed('Concours terminé', 'Le tirage au sort a été effectué !')], ephemeral: true });
+          return;
+        }
+
+        if (sub === 'relancer') {
+          const msgId = interaction.options.getString('message_id', true).trim();
+          const gw = await prisma.giveaway.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
+          if (!gw) {
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun concours trouvé avec cet ID.')], ephemeral: true });
+            return;
+          }
+          if (!gw.ended) {
+            await interaction.reply({
+              embeds: [errorEmbed('Concours en cours', 'Utilisez `/concours terminer` avant de relancer un tirage.')],
+              ephemeral: true,
+            });
+            return;
+          }
+          const participants = parseJsonArray<string>(gw.participants);
+          if (participants.length === 0) {
+            await interaction.reply({ embeds: [errorEmbed('Aucun participant', 'Personne n’a participé à ce concours.')], ephemeral: true });
+            return;
+          }
+          const winner = participants[Math.floor(Math.random() * participants.length)];
+          await interaction.channel.send({
+            content: `<@${winner}>`,
+            embeds: [
+              successEmbed(
+                `Relance du concours : ${gw.prize}`,
+                `🎉 Nouveau gagnant tiré au sort : <@${winner}> !`,
+              ),
+            ],
+          });
+          if (dmWinners) {
+            const user = await client.users.fetch(winner).catch(() => null);
+            await user
+              ?.send({
+                embeds: [successEmbed('Vous avez gagné un concours !', `Félicitations ! Vous avez gagné **${gw.prize}** sur **${interaction.guild.name}**.`)],
+              })
+              .catch(() => null);
+          }
+          await interaction.reply({ embeds: [successEmbed('Tirage relancé', `<@${winner}> a été sélectionné.`)], ephemeral: true });
           return;
         }
 
         const prize = interaction.options.getString('lot', true);
         const minutes = interaction.options.getInteger('minutes', true);
-        const winnerCount = interaction.options.getInteger('gagnants') ?? 1;
+        const defaultWinners = Math.min(20, Math.max(1, Number(ctx?.customParams.defaultWinners ?? 1)));
+        const winnerCount = interaction.options.getInteger('gagnants') ?? defaultWinners;
+        const requiredRole = interaction.options.getRole('role_requis');
+        const requiredLevel = interaction.options.getInteger('niveau_requis');
+        const prizeType = interaction.options.getString('type_lot') ?? 'TEXT';
+
         const endsAt = new Date(Date.now() + minutes * 60_000);
         const endTs = Math.floor(endsAt.getTime() / 1000);
+
+        const condLines: string[] = [];
+        if (requiredRole) condLines.push(`**Rôle requis :** <@&${requiredRole.id}>`);
+        if (requiredLevel) condLines.push(`**Niveau requis :** ${requiredLevel}`);
 
         const embed = baseEmbed(COLORS.PRIMARY)
           .setTitle(`🎉 CONCOURS : ${prize}`)
           .setDescription(
-            `Cliquez sur le bouton ci-dessous pour participer !\n\n**Gagnant(s) :** ${winnerCount}\n**Fin :** <t:${endTs}:R> (<t:${endTs}:f>)\n**Organisé par :** <@${interaction.user.id}>\n**Participants :** 0`,
+            [
+              'Cliquez sur le bouton ci-dessous pour participer !',
+              '',
+              `**Type :** \`${prizeType}\``,
+              `**Gagnant(s) :** ${winnerCount}`,
+              `**Fin :** <t:${endTs}:R> (<t:${endTs}:f>)`,
+              `**Organisé par :** <@${interaction.user.id}>`,
+              ...condLines,
+              '**Participants :** 0',
+            ].join('\n'),
           );
 
         const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -79,13 +194,17 @@ export const communityModule: BotModule = {
             channelId: interaction.channelId,
             messageId: msg.id,
             prize,
+            prizeType,
             winnerCount,
+            requiredRoleId: requiredRole?.id ?? null,
+            requiredLevel: requiredLevel ?? null,
             hostId: interaction.user.id,
             endsAt,
           },
         });
 
-        setTimeout(() => void endGiveaway(interaction.client, gw.id), Math.min(minutes * 60_000, 2_147_483_647));
+        const timer = setTimeout(() => void endGiveaway(client, gw.id, dmWinners), Math.min(minutes * 60_000, 2_147_483_647));
+        if (typeof timer.unref === 'function') timer.unref();
 
         await interaction.reply({ embeds: [successEmbed('Concours lancé !', `Le concours pour **${prize}** est en ligne.`)], ephemeral: true });
       },
@@ -96,12 +215,156 @@ export const communityModule: BotModule = {
       category: 'Communauté',
       data: new SlashCommandBuilder()
         .setName('suggestion')
-        .setDescription('Proposer une idée pour le serveur')
-        .addStringOption((opt) => opt.setName('idee').setDescription('Votre suggestion détaillée').setRequired(true)),
+        .setDescription('Proposer une suggestion, y répondre ou configurer le salon dédié')
+        .addSubcommand((sub) =>
+          sub
+            .setName('proposer')
+            .setDescription('Proposer une nouvelle suggestion')
+            .addStringOption((opt) => opt.setName('idee').setDescription('Votre suggestion détaillée').setRequired(true))
+            .addStringOption((opt) => opt.setName('titre').setDescription('Titre court de la suggestion').setMaxLength(100))
+            .addAttachmentOption((opt) => opt.setName('image').setDescription('Illustration optionnelle')),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('repondre')
+            .setDescription('Accepter ou refuser une suggestion (staff)')
+            .addStringOption((opt) => opt.setName('message_id').setDescription('ID du message de la suggestion').setRequired(true))
+            .addStringOption((opt) =>
+              opt
+                .setName('statut')
+                .setDescription('Décision')
+                .setRequired(true)
+                .addChoices(
+                  { name: 'Accepter', value: 'APPROVED' },
+                  { name: 'Refuser', value: 'DENIED' },
+                  { name: 'Remettre en attente', value: 'PENDING' },
+                ),
+            )
+            .addStringOption((opt) => opt.setName('raison').setDescription('Commentaire officiel du staff')),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('liste')
+            .setDescription('Afficher les suggestions récentes')
+            .addStringOption((opt) =>
+              opt
+                .setName('statut')
+                .setDescription('Filtrer par statut')
+                .addChoices(
+                  { name: 'Toutes', value: 'ALL' },
+                  { name: 'En attente', value: 'PENDING' },
+                  { name: 'Acceptées', value: 'APPROVED' },
+                  { name: 'Refusées', value: 'DENIED' },
+                ),
+            ),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('configurer')
+            .setDescription('Définir le salon des suggestions')
+            .addChannelOption((opt) =>
+              opt.setName('salon').setDescription('Salon des suggestions').addChannelTypes(ChannelType.GuildText).setRequired(true),
+            ),
+        ),
       async execute(interaction) {
         if (!interaction.guild || !interaction.channel) return;
-        const idea = interaction.options.getString('idee', true);
+        const sub = interaction.options.getSubcommand();
         const config = await getOrCreateGuildConfig(interaction.guild.id, interaction.guild.name);
+
+        if (sub === 'configurer') {
+          if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+            await interaction.reply({
+              embeds: [errorEmbed('Permission refusée', 'La permission **Gérer le serveur** est requise.')],
+              ephemeral: true,
+            });
+            return;
+          }
+          const salon = interaction.options.getChannel('salon', true);
+          await prisma.guildConfig.update({
+            where: { id: interaction.guild.id },
+            data: { suggestionChannelId: salon.id },
+          });
+          await interaction.reply({
+            embeds: [successEmbed('Suggestions configurées', `Les suggestions seront publiées dans <#${salon.id}>.`)],
+            ephemeral: true,
+          });
+          return;
+        }
+
+        if (sub === 'liste') {
+          const filter = interaction.options.getString('statut') ?? 'ALL';
+          const list = await prisma.suggestion.findMany({
+            where: {
+              guildId: interaction.guild.id,
+              ...(filter !== 'ALL' ? { status: filter } : {}),
+            },
+            orderBy: { createdAt: 'desc' },
+            take: 15,
+          });
+          if (list.length === 0) {
+            await interaction.reply({ embeds: [infoEmbed('Suggestions', 'Aucune suggestion trouvée.')], ephemeral: true });
+            return;
+          }
+          const lines = list.map((s) => {
+            const icon = s.status === 'APPROVED' ? '🟢' : s.status === 'DENIED' ? '🔴' : '🟡';
+            const up = parseJsonArray<string>(s.upvotes).length;
+            const down = parseJsonArray<string>(s.downvotes).length;
+            const label = s.title ? `**${s.title}**` : s.content.slice(0, 60);
+            return `${icon} ${label} — 👍 ${up} / 👎 ${down} • ID \`${s.messageId}\``;
+          });
+          await interaction.reply({ embeds: [infoEmbed('💡 Suggestions récentes', lines.join('\n'))], ephemeral: true });
+          return;
+        }
+
+        if (sub === 'repondre') {
+          const staffRoles = parseJsonArray<string>(config.staffRoleIds);
+          const memberRoles =
+            interaction.member && 'roles' in interaction.member && 'cache' in interaction.member.roles
+              ? [...interaction.member.roles.cache.keys()]
+              : [];
+          const isStaff =
+            Boolean(interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) ||
+            staffRoles.some((rid) => memberRoles.includes(rid));
+
+          if (!isStaff) {
+            await interaction.reply({ embeds: [errorEmbed('Permission refusée', 'Réservé au staff.')], ephemeral: true });
+            return;
+          }
+
+          const msgId = interaction.options.getString('message_id', true).trim();
+          const status = interaction.options.getString('statut', true);
+          const reason = interaction.options.getString('raison') ?? null;
+
+          const sug = await prisma.suggestion.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
+          if (!sug) {
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucune suggestion trouvée avec cet ID.')], ephemeral: true });
+            return;
+          }
+
+          const updated = await prisma.suggestion.update({
+            where: { id: sug.id },
+            data: { status, reason },
+          });
+
+          const ch = await interaction.guild.channels.fetch(sug.channelId).catch(() => null);
+          if (ch && ch.type === ChannelType.GuildText) {
+            const msg = await ch.messages.fetch(sug.messageId).catch(() => null);
+            if (msg) {
+              await msg.edit({ embeds: [buildSuggestionEmbed(updated)] }).catch(() => null);
+            }
+          }
+
+          await interaction.reply({
+            embeds: [successEmbed('Suggestion mise à jour', `La suggestion \`${msgId}\` est maintenant **${status}**.`)],
+            ephemeral: true,
+          });
+          return;
+        }
+
+        const idea = interaction.options.getString('idee', true);
+        const title = interaction.options.getString('titre');
+        const image = interaction.options.getAttachment('image');
+
         const targetChannel =
           (config.suggestionChannelId
             ? ((await interaction.guild.channels.fetch(config.suggestionChannelId).catch(() => null)) as TextChannel | null)
@@ -114,6 +377,8 @@ export const communityModule: BotModule = {
             { name: 'Statut', value: '🟡 En attente', inline: true },
             { name: 'Votes', value: '👍 **0**  •  👎 **0**', inline: true },
           );
+        if (title) embed.setTitle(`💡 ${title}`);
+        if (image?.url) embed.setImage(image.url);
 
         const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder().setCustomId('suggestion:up').setLabel('Pour').setEmoji('👍').setStyle(ButtonStyle.Success),
@@ -130,6 +395,7 @@ export const communityModule: BotModule = {
             messageId: msg.id,
             authorId: interaction.user.id,
             authorTag: interaction.user.tag,
+            title: title ?? null,
             content: idea,
           },
         });
@@ -146,28 +412,86 @@ export const communityModule: BotModule = {
       category: 'Communauté',
       data: new SlashCommandBuilder()
         .setName('anniversaire')
-        .setDescription('Gérer les anniversaires du serveur')
+        .setDescription('Enregistrer, consulter ou configurer les anniversaires du serveur')
         .addSubcommand((sub) =>
           sub
             .setName('definir')
             .setDescription('Enregistrer votre date d’anniversaire')
-            .addIntegerOption((opt) => opt.setName('jour').setDescription('Jour (1-31)').setRequired(true).setMinValue(1).setMaxValue(31))
-            .addIntegerOption((opt) => opt.setName('mois').setDescription('Mois (1-12)').setRequired(true).setMinValue(1).setMaxValue(12)),
+            .addIntegerOption((opt) =>
+              opt.setName('jour').setDescription('Jour (1-31)').setRequired(true).setMinValue(1).setMaxValue(31),
+            )
+            .addIntegerOption((opt) =>
+              opt.setName('mois').setDescription('Mois (1-12)').setRequired(true).setMinValue(1).setMaxValue(12),
+            ),
         )
-        .addSubcommand((sub) => sub.setName('liste').setDescription('Voir les anniversaires enregistrés')),
+        .addSubcommand((sub) => sub.setName('liste').setDescription('Voir les anniversaires enregistrés'))
+        .addSubcommand((sub) => sub.setName('supprimer').setDescription('Supprimer votre date d’anniversaire'))
+        .addSubcommand((sub) =>
+          sub
+            .setName('configurer')
+            .setDescription('Définir le salon d’annonce des anniversaires')
+            .addChannelOption((opt) =>
+              opt.setName('salon').setDescription('Salon d’annonce').addChannelTypes(ChannelType.GuildText).setRequired(true),
+            ),
+        ),
       async execute(interaction) {
         if (!interaction.guild) return;
         const sub = interaction.options.getSubcommand();
+
         if (sub === 'definir') {
-          const jour = String(interaction.options.getInteger('jour', true)).padStart(2, '0');
-          const mois = String(interaction.options.getInteger('mois', true)).padStart(2, '0');
+          const jourNum = interaction.options.getInteger('jour', true);
+          const moisNum = interaction.options.getInteger('mois', true);
+          const formatted = formatBirthdayKey(jourNum, moisNum);
+          if (!formatted) {
+            await interaction.reply({
+              embeds: [errorEmbed('Date invalide', `La date **${String(jourNum).padStart(2, '0')}/${String(moisNum).padStart(2, '0')}** n’existe pas dans le calendrier.`)],
+              ephemeral: true,
+            });
+            return;
+          }
+
           const profile = await getOrCreateProfile(interaction.guild.id, interaction.user.id, interaction.user.tag);
           await prisma.userProfile.update({
             where: { id: profile.id },
-            data: { birthday: `${jour}-${mois}` },
+            data: { birthday: formatted },
           });
           await interaction.reply({
-            embeds: [successEmbed('Anniversaire enregistré', `Votre anniversaire est fixé au **${jour}/${mois}** 🎂`)],
+            embeds: [successEmbed('Anniversaire enregistré', `Votre anniversaire est fixé au **${formatted.replace('-', '/')}** 🎂`)],
+            ephemeral: true,
+          });
+          return;
+        }
+
+        if (sub === 'supprimer') {
+          const profile = await getOrCreateProfile(interaction.guild.id, interaction.user.id, interaction.user.tag);
+          if (!profile.birthday) {
+            await interaction.reply({ embeds: [infoEmbed('Aucun anniversaire', 'Vous n’avez aucun anniversaire enregistré.')], ephemeral: true });
+            return;
+          }
+          await prisma.userProfile.update({
+            where: { id: profile.id },
+            data: { birthday: null },
+          });
+          await interaction.reply({ embeds: [successEmbed('Anniversaire supprimé', 'Votre date d’anniversaire a été effacée.')], ephemeral: true });
+          return;
+        }
+
+        if (sub === 'configurer') {
+          if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+            await interaction.reply({
+              embeds: [errorEmbed('Permission refusée', 'La permission **Gérer le serveur** est requise.')],
+              ephemeral: true,
+            });
+            return;
+          }
+          const salon = interaction.options.getChannel('salon', true);
+          await getOrCreateGuildConfig(interaction.guild.id, interaction.guild.name);
+          await prisma.guildConfig.update({
+            where: { id: interaction.guild.id },
+            data: { birthdayChannelId: salon.id },
+          });
+          await interaction.reply({
+            embeds: [successEmbed('Anniversaires configurés', `Les anniversaires seront souhaités dans <#${salon.id}>.`)],
             ephemeral: true,
           });
           return;
@@ -175,163 +499,198 @@ export const communityModule: BotModule = {
 
         const list = await prisma.userProfile.findMany({
           where: { guildId: interaction.guild.id, birthday: { not: null } },
-          take: 25,
+          take: 50,
         });
-        const desc = list.length
-          ? list.map((p) => `🎂 <@${p.userId}> — **${p.birthday?.replace('-', '/')}**`).join('\n')
+        const sorted = [...list].sort((a, b) => {
+          const [da, ma] = (a.birthday ?? '99-99').split('-').map(Number);
+          const [db, mb] = (b.birthday ?? '99-99').split('-').map(Number);
+          return ma !== mb ? ma - mb : da - db;
+        });
+        const desc = sorted.length
+          ? sorted.slice(0, 25).map((p) => `🎂 <@${p.userId}> — **${p.birthday?.replace('-', '/')}**`).join('\n')
           : 'Aucun anniversaire enregistré.';
         await interaction.reply({ embeds: [infoEmbed('Anniversaires du serveur', desc)] });
       },
     },
 
-    // === INFORMATIONS ===
+    // === SONDAGES ===
     {
-      category: 'Utilitaires',
+      category: 'Communauté',
       data: new SlashCommandBuilder()
-        .setName('info')
-        .setDescription('Obtenir des informations sur le serveur ou un membre')
-        .addSubcommand((sub) => sub.setName('serveur').setDescription('Informations détaillées sur le serveur'))
+        .setName('sondage')
+        .setDescription('Créer des sondages interactifs avec choix multiples, anonymat et durée')
         .addSubcommand((sub) =>
           sub
-            .setName('membre')
-            .setDescription('Informations sur un membre')
-            .addUserOption((opt) => opt.setName('utilisateur').setDescription('Membre à inspecter')),
+            .setName('creer')
+            .setDescription('Créer un nouveau sondage')
+            .addStringOption((opt) =>
+              opt.setName('question').setDescription('Question du sondage').setRequired(true).setMaxLength(256),
+            )
+            .addStringOption((opt) =>
+              opt
+                .setName('options')
+                .setDescription('Choix séparés par | (ex: Oui | Non | Peut-être)')
+                .setRequired(true),
+            )
+            .addIntegerOption((opt) =>
+              opt.setName('duree_minutes').setDescription('Durée en minutes (0 = illimité)').setMinValue(0).setMaxValue(43200),
+            )
+            .addBooleanOption((opt) => opt.setName('choix_multiples').setDescription('Autoriser plusieurs choix ?'))
+            .addBooleanOption((opt) => opt.setName('anonyme').setDescription('Sondage anonyme ?')),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('terminer')
+            .setDescription('Clôturer un sondage en cours')
+            .addStringOption((opt) => opt.setName('message_id').setDescription('ID du message du sondage').setRequired(true)),
+        )
+        .addSubcommand((sub) =>
+          sub
+            .setName('resultats')
+            .setDescription('Afficher les résultats d’un sondage')
+            .addStringOption((opt) => opt.setName('message_id').setDescription('ID du message du sondage').setRequired(true)),
         ),
-      async execute(interaction) {
-        if (!interaction.guild) return;
+      async execute(interaction, _client, ctx) {
+        if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
         const sub = interaction.options.getSubcommand();
-        if (sub === 'serveur') {
-          const g = interaction.guild;
+
+        if (sub === 'terminer') {
+          const msgId = interaction.options.getString('message_id', true).trim();
+          const poll = await prisma.poll.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
+          if (!poll) {
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], ephemeral: true });
+            return;
+          }
+          if (poll.authorId !== interaction.user.id && !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+            await interaction.reply({
+              embeds: [errorEmbed('Permission refusée', 'Seul l’auteur ou un modérateur peut clôturer ce sondage.')],
+              ephemeral: true,
+            });
+            return;
+          }
+          const claimed = await prisma.poll.updateMany({
+            where: { id: poll.id, ended: false },
+            data: { ended: true },
+          });
+          if (claimed.count === 0) {
+            await interaction.reply({ embeds: [infoEmbed('Déjà clôturé', 'Ce sondage est déjà terminé.')], ephemeral: true });
+            return;
+          }
+          const options = parseJsonArray<PollOption>(poll.options);
+          const votes = parseVotesMap(poll.votes);
+          const finalEmbed = buildPollEmbed({
+            question: poll.question,
+            options,
+            votes,
+            allowMultiple: poll.allowMultiple,
+            anonymous: poll.anonymous,
+            ended: true,
+            endsAt: poll.endsAt,
+            authorId: poll.authorId,
+          });
+          const ch = await interaction.guild.channels.fetch(poll.channelId).catch(() => null);
+          if (ch && ch.type === ChannelType.GuildText) {
+            const msg = await ch.messages.fetch(poll.messageId).catch(() => null);
+            await msg?.edit({ embeds: [finalEmbed], components: [] }).catch(() => null);
+          }
+          await interaction.reply({ embeds: [successEmbed('Sondage clôturé', 'Les résultats finaux ont été publiés.')], ephemeral: true });
+          return;
+        }
+
+        if (sub === 'resultats') {
+          const msgId = interaction.options.getString('message_id', true).trim();
+          const poll = await prisma.poll.findFirst({ where: { messageId: msgId, guildId: interaction.guild.id } });
+          if (!poll) {
+            await interaction.reply({ embeds: [errorEmbed('Introuvable', 'Aucun sondage trouvé avec cet ID.')], ephemeral: true });
+            return;
+          }
+          const options = parseJsonArray<PollOption>(poll.options);
+          const votes = parseVotesMap(poll.votes);
+          const embed = buildPollEmbed({
+            question: poll.question,
+            options,
+            votes,
+            allowMultiple: poll.allowMultiple,
+            anonymous: poll.anonymous,
+            ended: poll.ended,
+            endsAt: poll.endsAt,
+            authorId: poll.authorId,
+          });
+          if (!poll.anonymous) {
+            const details = options
+              .map((o) => {
+                const v = votes[o.id] ?? [];
+                return `**${o.label}** : ${v.length ? v.slice(0, 10).map((id) => `<@${id}>`).join(', ') : '*Aucun*'}`;
+              })
+              .join('\n');
+            embed.addFields({ name: 'Détail des votants', value: details.slice(0, 1024) });
+          }
+          await interaction.reply({ embeds: [embed], ephemeral: true });
+          return;
+        }
+
+        const question = interaction.options.getString('question', true);
+        const maxOpts = Math.min(10, Math.max(2, Number(ctx?.customParams.maxOptions ?? 10)));
+        const labels = parsePollOptionsInput(interaction.options.getString('options', true), maxOpts);
+        if (labels.length < 2) {
           await interaction.reply({
-            embeds: [
-              infoEmbed(`Informations — ${g.name}`)
-                .setThumbnail(g.iconURL({ size: 256 }) ?? null)
-                .addFields(
-                  { name: 'Propriétaire', value: `<@${g.ownerId}>`, inline: true },
-                  { name: 'Membres', value: `**${g.memberCount}**`, inline: true },
-                  { name: 'Salons', value: `**${g.channels.cache.size}**`, inline: true },
-                  { name: 'Rôles', value: `**${g.roles.cache.size}**`, inline: true },
-                  { name: 'Boosts', value: `Niveau **${g.premiumTier}** (${g.premiumSubscriptionCount ?? 0})`, inline: true },
-                  { name: 'Créé le', value: `<t:${Math.floor(g.createdTimestamp / 1000)}:D>`, inline: true },
-                ),
-            ],
+            embeds: [errorEmbed('Options insuffisantes', 'Fournissez au moins **2** choix séparés par `|` (ex: `Oui | Non`).')],
+            ephemeral: true,
           });
           return;
         }
 
-        const user = interaction.options.getUser('utilisateur') ?? interaction.user;
-        const member = await interaction.guild.members.fetch(user.id).catch(() => null);
-        await interaction.reply({
-          embeds: [
-            infoEmbed(`Profil — ${user.tag}`)
-              .setThumbnail(user.displayAvatarURL({ size: 256 }))
-              .addFields(
-                { name: 'Identifiant', value: `\`${user.id}\``, inline: true },
-                { name: 'Compte créé', value: `<t:${Math.floor(user.createdTimestamp / 1000)}:D>`, inline: true },
-                ...(member?.joinedTimestamp
-                  ? [{ name: 'A rejoint le', value: `<t:${Math.floor(member.joinedTimestamp / 1000)}:D>`, inline: true }]
-                  : []),
-              ),
-          ],
+        const defaultDuration = Number(ctx?.customParams.defaultDurationMinutes ?? 1440);
+        const durationMinutes = interaction.options.getInteger('duree_minutes') ?? defaultDuration;
+        const allowMultiple = interaction.options.getBoolean('choix_multiples') ?? false;
+        const anonymous = interaction.options.getBoolean('anonyme') ?? false;
+
+        const endsAt = durationMinutes > 0 ? new Date(Date.now() + durationMinutes * 60_000) : null;
+        const options: PollOption[] = labels.map((label, idx) => ({ id: String(idx), label }));
+
+        const embed = buildPollEmbed({
+          question,
+          options,
+          votes: {},
+          allowMultiple,
+          anonymous,
+          ended: false,
+          endsAt,
+          authorId: interaction.user.id,
         });
-      },
-    },
 
-    // === AIDE INTERACTIVE ===
-    {
-      category: 'Utilitaires',
-      data: new SlashCommandBuilder().setName('aide').setDescription('Afficher le menu d’aide interactif de Kaelis'),
-      async execute(interaction, client) {
-        const categories = [...new Set(client.commands.map((c) => c.category))];
-        const select = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId('help:category')
-            .setPlaceholder('Choisissez une catégorie de commandes')
-            .addOptions(categories.map((cat) => ({ label: cat, value: cat, description: `Voir les commandes ${cat}` }))),
-        );
-
-        await interaction.reply({
-          embeds: [
-            baseEmbed(COLORS.PRIMARY)
-              .setTitle('📚 Aide — Kaelis (100% Français)')
-              .setDescription(
-                `Bienvenue sur **Kaelis** !\nUtilisez le menu déroulant ci-dessous pour parcourir nos **${client.commands.size} commandes slash** réparties en **${categories.length} catégories**.\n\n💡 **Astuce :** Vous pouvez aussi faire clic droit sur un membre ou un message pour accéder aux déplacements rapides.`,
+        const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+        for (let i = 0; i < options.length; i += 5) {
+          const slice = options.slice(i, i + 5);
+          rows.push(
+            new ActionRowBuilder<ButtonBuilder>().addComponents(
+              slice.map((opt) =>
+                new ButtonBuilder()
+                  .setCustomId(`poll:${opt.id}`)
+                  .setLabel(`${Number(opt.id) + 1}. ${opt.label}`.slice(0, 80))
+                  .setStyle(ButtonStyle.Secondary),
               ),
-          ],
-          components: [select],
-          ephemeral: true,
-        });
-      },
-    },
+            ),
+          );
+        }
 
-    // === CONSTRUCTEUR D'EMBED ===
-    {
-      category: 'Utilitaires',
-      data: new SlashCommandBuilder()
-        .setName('embed')
-        .setDescription('Créer et envoyer un embed personnalisé via un formulaire')
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
-      async execute(interaction) {
-        const modal = new ModalBuilder().setCustomId('embed:create').setTitle('Créer un message Embed');
-        modal.addComponents(
-          new ActionRowBuilder<TextInputBuilder>().addComponents(
-            new TextInputBuilder().setCustomId('title').setLabel('Titre de l’embed').setStyle(TextInputStyle.Short).setRequired(true),
-          ),
-          new ActionRowBuilder<TextInputBuilder>().addComponents(
-            new TextInputBuilder().setCustomId('description').setLabel('Contenu / Description').setStyle(TextInputStyle.Paragraph).setRequired(true),
-          ),
-          new ActionRowBuilder<TextInputBuilder>().addComponents(
-            new TextInputBuilder().setCustomId('color').setLabel('Couleur hex (ex: #5865F2)').setStyle(TextInputStyle.Short).setRequired(false),
-          ),
-        );
-        await interaction.showModal(modal);
-      },
-    },
-
-    // === RÔLES PAR BOUTONS ===
-    {
-      category: 'Utilitaires',
-      data: new SlashCommandBuilder()
-        .setName('roles-boutons')
-        .setDescription('Créer un panneau moderne d’auto-attribution de rôle par bouton')
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
-        .addStringOption((opt) => opt.setName('titre').setDescription('Titre du panneau').setRequired(true))
-        .addRoleOption((opt) => opt.setName('role1').setDescription('Rôle 1').setRequired(true))
-        .addRoleOption((opt) => opt.setName('role2').setDescription('Rôle 2'))
-        .addRoleOption((opt) => opt.setName('role3').setDescription('Rôle 3'))
-        .addRoleOption((opt) => opt.setName('role4').setDescription('Rôle 4')),
-      async execute(interaction) {
-        if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
-        const title = interaction.options.getString('titre', true);
-        const roles = [1, 2, 3, 4]
-          .map((i) => interaction.options.getRole(`role${i}`))
-          .filter((r): r is NonNullable<typeof r> => r !== null);
-
-        const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-          roles.map((r) =>
-            new ButtonBuilder()
-              .setCustomId(`rrole:${r.id}`)
-              .setLabel(r.name)
-              .setStyle(ButtonStyle.Secondary),
-          ),
-        );
-
-        const embed = baseEmbed(COLORS.PRIMARY)
-          .setTitle(`🎭 ${title}`)
-          .setDescription('Cliquez sur un bouton ci-dessous pour ajouter ou retirer le rôle correspondant.');
-
-        const msg = await interaction.channel.send({ embeds: [embed], components: [row] });
-        await prisma.reactionRolePanel.create({
+        const msg = await interaction.channel.send({ embeds: [embed], components: rows });
+        await prisma.poll.create({
           data: {
             guildId: interaction.guild.id,
             channelId: interaction.channelId,
             messageId: msg.id,
-            title,
-            items: JSON.stringify(roles.map((r) => ({ roleId: r.id, label: r.name }))),
+            question,
+            options: JSON.stringify(options),
+            votes: '{}',
+            allowMultiple,
+            anonymous,
+            endsAt,
+            authorId: interaction.user.id,
           },
         });
 
-        await interaction.reply({ embeds: [successEmbed('Panneau créé', 'Les rôles par boutons sont actifs.')], ephemeral: true });
+        await interaction.reply({ embeds: [successEmbed('Sondage publié', 'Le sondage interactif est en ligne !')], ephemeral: true });
       },
     },
   ],
@@ -339,26 +698,65 @@ export const communityModule: BotModule = {
     {
       customIdPrefix: 'giveaway:join',
       async execute(interaction) {
-        const gw = await prisma.giveaway.findUnique({ where: { messageId: interaction.message.id } });
-        if (!gw || gw.ended) {
-          await interaction.reply({ embeds: [errorEmbed('Concours terminé', 'Ce concours n’accepte plus de participants.')], ephemeral: true });
-          return;
-        }
-        const participants = parseJsonArray<string>(gw.participants);
-        if (participants.includes(interaction.user.id)) {
-          await interaction.reply({ embeds: [infoEmbed('Déjà inscrit', 'Vous participez déjà à ce concours !')], ephemeral: true });
-          return;
-        }
-        participants.push(interaction.user.id);
-        await prisma.giveaway.update({
-          where: { id: gw.id },
-          data: { participants: JSON.stringify(participants) },
+        if (!interaction.guild) return;
+
+        const result = await prisma.$transaction(async (tx) => {
+          const gw = await tx.giveaway.findUnique({ where: { messageId: interaction.message.id } });
+          if (!gw || gw.ended || gw.endsAt <= new Date()) {
+            return { ok: false as const, title: 'Concours terminé', reason: 'Ce concours n’accepte plus de participants.' };
+          }
+
+          if (gw.requiredRoleId) {
+            const member = interaction.member as GuildMember | null;
+            const hasRole = member?.roles?.cache?.has(gw.requiredRoleId) ?? false;
+            if (!hasRole) {
+              return {
+                ok: false as const,
+                title: 'Condition non remplie',
+                reason: `Vous devez posséder le rôle <@&${gw.requiredRoleId}> pour participer.`,
+              };
+            }
+          }
+
+          if (gw.requiredLevel && gw.requiredLevel > 0) {
+            const profile = await tx.userProfile.findUnique({
+              where: { guildId_userId: { guildId: gw.guildId, userId: interaction.user.id } },
+            });
+            if ((profile?.level ?? 0) < gw.requiredLevel) {
+              return {
+                ok: false as const,
+                title: 'Niveau insuffisant',
+                reason: `Vous devez être au moins **niveau ${gw.requiredLevel}** pour participer.`,
+              };
+            }
+          }
+
+          const participants = parseJsonArray<string>(gw.participants);
+          if (participants.includes(interaction.user.id)) {
+            return { ok: false as const, title: 'Déjà inscrit', reason: 'Vous participez déjà à ce concours !', info: true };
+          }
+
+          participants.push(interaction.user.id);
+          await tx.giveaway.update({
+            where: { id: gw.id },
+            data: { participants: JSON.stringify(participants) },
+          });
+
+          return { ok: true as const, count: participants.length };
         });
+
+        if (!result.ok) {
+          await interaction.reply({
+            embeds: [result.info ? infoEmbed(result.title, result.reason) : errorEmbed(result.title, result.reason)],
+            ephemeral: true,
+          });
+          return;
+        }
 
         const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder()
             .setCustomId('giveaway:join')
-            .setLabel(`Participer (${participants.length})`)
+            .setLabel(`Participer (${result.count})`)
             .setEmoji('🎉')
             .setStyle(ButtonStyle.Success),
         );
@@ -394,80 +792,92 @@ export const communityModule: BotModule = {
           status = action === 'approve' ? 'APPROVED' : 'DENIED';
         }
 
-        await prisma.suggestion.update({
+        const updated = await prisma.suggestion.update({
           where: { id: sug.id },
           data: { upvotes: JSON.stringify(upvotes), downvotes: JSON.stringify(downvotes), status },
         });
 
-        const statusLabel = status === 'APPROVED' ? '🟢 Acceptée' : status === 'DENIED' ? '🔴 Refusée' : '🟡 En attente';
-        const color = status === 'APPROVED' ? COLORS.SUCCESS : status === 'DENIED' ? COLORS.ERROR : COLORS.INFO;
-        const embed = baseEmbed(color)
-          .setAuthor({ name: `Suggestion de ${sug.authorTag}` })
-          .setDescription(sug.content)
-          .addFields(
-            { name: 'Statut', value: statusLabel, inline: true },
-            { name: 'Votes', value: `👍 **${upvotes.length}**  •  👎 **${downvotes.length}**`, inline: true },
-          );
-
-        await interaction.update({ embeds: [embed] });
+        await interaction.update({ embeds: [buildSuggestionEmbed(updated)] });
       },
     },
     {
-      customIdPrefix: 'rrole:',
+      customIdPrefix: 'poll:',
       async execute(interaction) {
         if (!interaction.guild) return;
-        const roleId = interaction.customId.split(':')[1];
-        const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-        if (!member) return;
+        const optId = interaction.customId.slice('poll:'.length);
 
-        if (member.roles.cache.has(roleId)) {
-          await member.roles.remove(roleId);
-          await interaction.reply({ embeds: [infoEmbed('Rôle retiré', `Le rôle <@&${roleId}> vous a été retiré.`)], ephemeral: true });
-        } else {
-          await member.roles.add(roleId);
-          await interaction.reply({ embeds: [successEmbed('Rôle ajouté', `Le rôle <@&${roleId}> vous a été attribué.`)], ephemeral: true });
-        }
-      },
-    },
-  ],
-  selectMenus: [
-    {
-      customIdPrefix: 'help:category',
-      async execute(interaction, client) {
-        if (!interaction.isStringSelectMenu()) return;
-        const category = interaction.values[0];
-        const cmds = [...client.commands.values()].filter((c) => c.category === category);
-        const desc = cmds.map((c) => `**/${c.data.name}** — ${c.data.description}`).join('\n');
-        await interaction.update({
-          embeds: [baseEmbed(COLORS.PRIMARY).setTitle(`📂 Catégorie : ${category}`).setDescription(desc)],
+        const result = await prisma.$transaction(async (tx) => {
+          const poll = await tx.poll.findUnique({ where: { messageId: interaction.message.id } });
+          if (!poll || poll.ended || (poll.endsAt && poll.endsAt <= new Date())) {
+            return { ok: false as const, error: 'Ce sondage est terminé.' };
+          }
+          const options = parseJsonArray<PollOption>(poll.options);
+          if (!options.some((o) => o.id === optId)) {
+            return { ok: false as const, error: 'Option de sondage invalide.' };
+          }
+          const currentVotes = parseVotesMap(poll.votes);
+          const next = applyPollVote(currentVotes, optId, interaction.user.id, poll.allowMultiple);
+          const updated = await tx.poll.update({
+            where: { id: poll.id },
+            data: { votes: JSON.stringify(next.votes) },
+          });
+          return { ok: true as const, poll: updated, options, votes: next.votes };
         });
-      },
-    },
-  ],
-  modals: [
-    {
-      customIdPrefix: 'embed:create',
-      async execute(interaction) {
-        if (!interaction.channel || interaction.channel.type !== ChannelType.GuildText) return;
-        const title = interaction.fields.getTextInputValue('title');
-        const description = interaction.fields.getTextInputValue('description');
-        const colorRaw = interaction.fields.getTextInputValue('color').trim();
-        const color = /^#?[0-9a-fA-F]{6}$/.test(colorRaw)
-          ? parseInt(colorRaw.replace('#', ''), 16)
-          : (COLORS.PRIMARY as number);
 
-        await interaction.channel.send({ embeds: [baseEmbed(color).setTitle(title).setDescription(description)] });
-        await interaction.reply({ embeds: [successEmbed('Embed envoyé', 'Votre message personnalisé a bien été publié.')], ephemeral: true });
+        if (!result.ok) {
+          await interaction.reply({ embeds: [errorEmbed('Sondage indisponible', result.error)], ephemeral: true });
+          return;
+        }
+
+        const embed = buildPollEmbed({
+          question: result.poll.question,
+          options: result.options,
+          votes: result.votes,
+          allowMultiple: result.poll.allowMultiple,
+          anonymous: result.poll.anonymous,
+          ended: result.poll.ended,
+          endsAt: result.poll.endsAt,
+          authorId: result.poll.authorId,
+        });
+
+        await interaction.update({ embeds: [embed] });
       },
     },
   ],
 };
 
-async function endGiveaway(client: any, giveawayId: string) {
+function buildSuggestionEmbed(sug: {
+  authorTag: string;
+  title: string | null;
+  content: string;
+  status: string;
+  reason: string | null;
+  upvotes: string;
+  downvotes: string;
+}) {
+  const upvotes = parseJsonArray<string>(sug.upvotes);
+  const downvotes = parseJsonArray<string>(sug.downvotes);
+  const statusLabel = sug.status === 'APPROVED' ? '🟢 Acceptée' : sug.status === 'DENIED' ? '🔴 Refusée' : '🟡 En attente';
+  const color = sug.status === 'APPROVED' ? COLORS.SUCCESS : sug.status === 'DENIED' ? COLORS.ERROR : COLORS.INFO;
+  const embed = baseEmbed(color)
+    .setAuthor({ name: `Suggestion de ${sug.authorTag}` })
+    .setDescription(sug.content)
+    .addFields(
+      { name: 'Statut', value: statusLabel, inline: true },
+      { name: 'Votes', value: `👍 **${upvotes.length}**  •  👎 **${downvotes.length}**`, inline: true },
+      ...(sug.reason ? [{ name: 'Réponse du staff', value: sug.reason.slice(0, 1000), inline: false }] : []),
+    );
+  if (sug.title) embed.setTitle(`💡 ${sug.title}`);
+  return embed;
+}
+
+export async function endGiveaway(client: Client, giveawayId: string, dmWinners = true): Promise<void> {
   const gw = await prisma.giveaway.findUnique({ where: { id: giveawayId } });
   if (!gw || gw.ended) return;
 
-  await prisma.giveaway.update({ where: { id: gw.id }, data: { ended: true } });
+  const claimed = await prisma.giveaway.updateMany({ where: { id: gw.id, ended: false }, data: { ended: true } });
+  if (claimed.count !== 1) return;
+
   const channel = await client.channels.fetch(gw.channelId).catch(() => null);
   if (!channel || channel.type !== ChannelType.GuildText) return;
 
@@ -488,4 +898,13 @@ async function endGiveaway(client: any, giveawayId: string) {
       ),
     ],
   });
+
+  if (dmWinners) {
+    for (const w of winners) {
+      const user = await client.users.fetch(w).catch(() => null);
+      await user
+        ?.send({ embeds: [successEmbed('Vous avez gagné un concours !', `Félicitations ! Vous avez remporté **${gw.prize}**.`)] })
+        .catch(() => null);
+    }
+  }
 }

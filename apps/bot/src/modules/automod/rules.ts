@@ -1,7 +1,7 @@
 import type { AutomodConfig } from '@bot/database';
 
 export interface AutomodViolation {
-  rule: 'ANTI_INVITES' | 'ANTI_LINKS' | 'ANTI_CAPS' | 'ANTI_MENTIONS' | 'ANTI_SPAM';
+  rule: 'ANTI_INVITES' | 'ANTI_LINKS' | 'ANTI_CAPS' | 'ANTI_MENTIONS' | 'ANTI_SPAM' | 'FORBIDDEN_WORD';
   reason: string;
 }
 
@@ -12,7 +12,21 @@ export function evaluateMessageRules(
   content: string,
   mentionCount: number,
   config: AutomodConfig,
+  forbiddenWords: string[] = [],
 ): AutomodViolation | null {
+  if (forbiddenWords.length > 0) {
+    const normalized = content.toLowerCase();
+    for (const rawWord of forbiddenWords) {
+      const word = rawWord.trim().toLowerCase();
+      if (word.length > 0 && normalized.includes(word)) {
+        return {
+          rule: 'FORBIDDEN_WORD',
+          reason: 'Mot ou expression interdite détectée.',
+        };
+      }
+    }
+  }
+
   if (config.antiInvites && INVITE_REGEX.test(content)) {
     return {
       rule: 'ANTI_INVITES',
@@ -54,6 +68,13 @@ export class SpamTracker {
   private history = new Map<string, number[]>();
 
   public check(key: string, threshold: number, intervalMs: number, now = Date.now()): boolean {
+    if (this.history.size > 5000) {
+      for (const [k, ts] of this.history.entries()) {
+        const fresh = ts.filter((t) => now - t < intervalMs);
+        if (fresh.length === 0) this.history.delete(k);
+        else this.history.set(k, fresh);
+      }
+    }
     const timestamps = (this.history.get(key) ?? []).filter((t) => now - t < intervalMs);
     timestamps.push(now);
     this.history.set(key, timestamps);

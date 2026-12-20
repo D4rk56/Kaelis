@@ -12,6 +12,11 @@ model GuildConfig {
   name                String?
   icon                String?
 
+  // Statut d'installation & cache structure serveur pour le Dashboard
+  botInstalled        Boolean  @default(false)
+  cachedRoles         String   @default("[]")
+  cachedChannels      String   @default("[]")
+
   // Modules activés
   modModeration       Boolean  @default(true)
   modAutomod          Boolean  @default(true)
@@ -24,17 +29,32 @@ model GuildConfig {
   modBirthdays        Boolean  @default(true)
   modTempVoice        Boolean  @default(true)
   modGames            Boolean  @default(true)
+  modSecurity         Boolean  @default(true)
+  modReports          Boolean  @default(true)
+  modCommunication    Boolean  @default(true)
+  modRoles            Boolean  @default(true)
+  modLogs             Boolean  @default(true)
+  modUtilities        Boolean  @default(true)
+  modEngagement       Boolean  @default(true)
 
   // Salons
-  logChannelId        String?
-  welcomeChannelId    String?
-  goodbyeChannelId    String?
-  suggestionChannelId String?
-  birthdayChannelId   String?
-  tempVoiceCreatorId  String?
-  tempVoiceCategoryId String?
-  ticketCategoryId    String?
-  ticketLogChannelId  String?
+  logChannelId            String?
+  welcomeChannelId        String?
+  goodbyeChannelId        String?
+  suggestionChannelId     String?
+  birthdayChannelId       String?
+  tempVoiceCreatorId      String?
+  tempVoiceCategoryId     String?
+  ticketCategoryId        String?
+  ticketLogChannelId      String?
+  reportChannelId         String?
+  captchaChannelId        String?
+  captchaRoleId           String?
+  captchaUnverifiedRoleId String?
+  rulesChannelId          String?
+  rulesRoleId             String?
+  levelUpChannelId        String?
+  starboardChannelId      String?
 
   // Messages & rôles
   welcomeMessage      String   @default("Bienvenue {mention} sur **{serveur}** ! Nous sommes maintenant **{compteur}** membres.")
@@ -51,9 +71,41 @@ model GuildConfig {
   xpPerMessageMin     Int      @default(15)
   xpPerMessageMax     Int      @default(25)
   xpPerVoiceMinute    Int      @default(5)
+  levelMultiplier     Float    @default(1.0)
+  xpCooldownSeconds   Int      @default(60)
+  dailyBaseReward     Int      @default(150)
+  dailyStreakBonus    Int      @default(25)
+  workMinReward       Int      @default(60)
+  workMaxReward       Int      @default(180)
+  workCooldownSeconds Int      @default(3600)
+
+  // Starboard & Logs & Paramètres avancés des modules
+  starboardThreshold  Int      @default(3)
+  starboardEmoji      String   @default("⭐")
+  logColor            String   @default("#5865F2")
+  logIgnoredChannels  String   @default("[]")
+  logEnabledEvents    String   @default("{}")
+  moduleSettings      String   @default("{}")
 
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
+}
+
+model GuildCommandConfig {
+  id                String   @id @default(cuid())
+  guildId           String
+  commandName       String
+  enabled           Boolean  @default(true)
+  allowedRoleIds    String   @default("[]")
+  blockedRoleIds    String   @default("[]")
+  allowedChannelIds String   @default("[]")
+  blockedChannelIds String   @default("[]")
+  cooldownSeconds   Int      @default(0)
+  customParams      String   @default("{}")
+  updatedAt         DateTime @updatedAt
+
+  @@unique([guildId, commandName])
+  @@index([guildId])
 }
 
 model ModerationLog {
@@ -72,6 +124,32 @@ model ModerationLog {
   @@index([guildId, createdAt])
   @@index([guildId, moderatorId])
   @@index([guildId, action])
+}
+
+model ModerationNote {
+  id           String   @id @default(cuid())
+  guildId      String
+  userId       String
+  moderatorId  String
+  moderatorTag String
+  content      String
+  createdAt    DateTime @default(now())
+
+  @@index([guildId, userId])
+}
+
+model TempSanction {
+  id        String   @id @default(cuid())
+  guildId   String
+  userId    String
+  type      String   // BAN | ROLE
+  roleId    String?
+  reason    String?
+  expiresAt DateTime
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([completed, expiresAt])
 }
 
 model Warning {
@@ -158,17 +236,20 @@ model Ticket {
 }
 
 model Giveaway {
-  id           String   @id @default(cuid())
-  guildId      String
-  channelId    String
-  messageId    String   @unique
-  prize        String
-  winnerCount  Int      @default(1)
-  hostId       String
-  endsAt       DateTime
-  ended        Boolean  @default(false)
-  participants String   @default("[]")
-  createdAt    DateTime @default(now())
+  id             String   @id @default(cuid())
+  guildId        String
+  channelId      String
+  messageId      String   @unique
+  prize          String
+  prizeType      String   @default("TEXT")
+  winnerCount    Int      @default(1)
+  requiredRoleId String?
+  requiredLevel  Int?
+  hostId         String
+  endsAt         DateTime
+  ended          Boolean  @default(false)
+  participants   String   @default("[]")
+  createdAt      DateTime @default(now())
 
   @@index([ended, endsAt])
 }
@@ -180,6 +261,7 @@ model Suggestion {
   messageId String   @unique
   authorId  String
   authorTag String   @default("Membre")
+  title     String?
   content   String
   status    String   @default("PENDING") // PENDING | APPROVED | DENIED
   reason    String?
@@ -197,6 +279,7 @@ model ReactionRolePanel {
   messageId   String   @unique
   title       String
   description String   @default("")
+  mode        String   @default("TOGGLE") // TOGGLE | UNIQUE | ADD_ONLY
   items       String   @default("[]") // [{ roleId, label, emoji }]
   createdAt   DateTime @default(now())
 }
@@ -208,4 +291,225 @@ model TempVoiceChannel {
   createdAt DateTime @default(now())
 
   @@index([guildId])
+}
+
+model Reminder {
+  id          String   @id @default(cuid())
+  guildId     String?
+  userId      String
+  channelId   String?
+  message     String
+  deliverInDm Boolean  @default(false)
+  triggerAt   DateTime
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([completed, triggerAt])
+  @@index([userId, completed])
+}
+
+model Snippet {
+  id         String   @id @default(cuid())
+  guildId    String
+  name       String
+  title      String?
+  content    String
+  embedColor String?
+  authorId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([guildId, name])
+}
+
+model CustomCommand {
+  id                String   @id @default(cuid())
+  guildId           String
+  name              String
+  description       String
+  response          String
+  embedTitle        String?
+  embedColor        String?
+  allowedRoleIds    String   @default("[]")
+  allowedChannelIds String   @default("[]")
+  hiddenFromHelp    Boolean  @default(false)
+  ephemeral         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([guildId, name])
+}
+
+model Report {
+  id              String    @id @default(cuid())
+  guildId         String
+  reporterId      String
+  reporterTag     String
+  targetType      String    // USER | MESSAGE
+  targetUserId    String
+  targetUserTag   String
+  targetMessageId String?
+  channelId       String?
+  source          String?
+  reason          String
+  evidenceUrl     String?
+  status          String    @default("OPEN") // OPEN | CLAIMED | RESOLVED | DISMISSED
+  claimedById     String?
+  claimedByTag    String?
+  reportMessageId String?
+  createdAt       DateTime  @default(now())
+  resolvedAt      DateTime?
+
+  @@index([guildId, status])
+}
+
+model Poll {
+  id            String    @id @default(cuid())
+  guildId       String
+  channelId     String
+  messageId     String    @unique
+  question      String
+  options       String    // JSON [{ id, label }]
+  votes         String    @default("{}") // JSON Record<string, string[]>
+  allowMultiple Boolean   @default(false)
+  anonymous     Boolean   @default(false)
+  endsAt        DateTime?
+  ended         Boolean   @default(false)
+  authorId      String
+  createdAt     DateTime  @default(now())
+
+  @@index([ended, endsAt])
+}
+
+model RecurringMessage {
+  id              String    @id @default(cuid())
+  guildId         String
+  channelId       String
+  name            String
+  content         String
+  embedTitle      String?
+  embedColor      String?
+  intervalMinutes Int
+  enabled         Boolean   @default(true)
+  lastSentAt      DateTime?
+  nextRunAt       DateTime
+  createdAt       DateTime  @default(now())
+
+  @@index([enabled, nextRunAt])
+}
+
+model StatChannel {
+  id        String   @id @default(cuid())
+  guildId   String
+  channelId String   @unique
+  metric    String   // MEMBERS | HUMANS | BOTS | ONLINE | BOOSTS | ROLES
+  template  String
+  createdAt DateTime @default(now())
+
+  @@index([guildId])
+}
+
+model SocialNotification {
+  id              String   @id @default(cuid())
+  guildId         String
+  platform        String   // TWITCH | YOUTUBE | RSS
+  handle          String
+  channelId       String
+  messageTemplate String
+  pingRoleId      String?
+  lastItemId      String?
+  enabled         Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@index([guildId, enabled])
+}
+
+model InfiniteRoadState {
+  guildId              String   @id
+  channelId            String?
+  currentNumber        Int      @default(0)
+  lastUserId           String?
+  highestNumber        Int      @default(0)
+  allowConsecutive     Boolean  @default(false)
+  allowTextAfterNumber Boolean  @default(false)
+  contributors         String   @default("{}")
+  updatedAt            DateTime @updatedAt
+}
+
+model AdventReward {
+  id         String  @id @default(cuid())
+  guildId    String
+  day        Int
+  rewardType String  // CREDITS | XP | ROLE | ITEM
+  amount     Int     @default(0)
+  roleId     String?
+  itemName   String?
+  message    String?
+
+  @@unique([guildId, day])
+}
+
+model AdventClaim {
+  id        String   @id @default(cuid())
+  guildId   String
+  userId    String
+  day       Int
+  year      Int
+  claimedAt DateTime @default(now())
+
+  @@unique([guildId, userId, day, year])
+}
+
+model SecureRoleSession {
+  id             String    @id @default(cuid())
+  guildId        String
+  userId         String
+  visualRoleId   String?
+  elevatedRoleId String
+  pinHash        String?
+  active         Boolean   @default(false)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([guildId, userId])
+}
+
+model StarboardEntry {
+  id                 String   @id @default(cuid())
+  guildId            String
+  sourceChannelId    String
+  sourceMessageId    String
+  starboardMessageId String
+  starCount          Int      @default(0)
+  createdAt          DateTime @default(now())
+
+  @@unique([guildId, sourceMessageId])
+}
+
+model InterserverLink {
+  id            String   @id @default(cuid())
+  frequencyCode String
+  guildId       String
+  channelId     String
+  createdById   String
+  createdAt     DateTime @default(now())
+
+  @@unique([guildId, channelId])
+  @@index([frequencyCode])
+}
+
+model DashboardSession {
+  id            String   @id
+  userId        String
+  username      String
+  globalName    String?
+  avatar        String?
+  accessToken   String
+  guildsJson    String
+  guildsUpdatedAt DateTime @default(now())
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([expiresAt])
 }

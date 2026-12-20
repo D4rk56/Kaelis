@@ -4,16 +4,23 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 
 export default defineConfig({
-  root: path.resolve(__dirname),
+  root: import.meta.dirname,
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:3001',
+      '/api': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
+      '/auth': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
   build: {
-    outDir: path.resolve(__dirname, '../dist-client'),
+    outDir: path.resolve(import.meta.dirname, '../dist-client'),
     emptyOutDir: true,
   },
 });

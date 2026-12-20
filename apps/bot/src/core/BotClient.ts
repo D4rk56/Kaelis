@@ -1,3 +1,4 @@
+import type { CommandCategory } from '@bot/database';
 import {
   Client,
   Collection,
@@ -15,6 +16,9 @@ import {
   type SlashCommandSubcommandsOnlyBuilder,
   type UserContextMenuCommandInteraction,
 } from 'discord.js';
+import { CooldownStore, type CommandExecutionContext } from './commandGuard.js';
+
+export type { CommandExecutionContext } from './commandGuard.js';
 
 export type AnySlashCommandData =
   | SlashCommandBuilder
@@ -24,19 +28,17 @@ export type AnySlashCommandData =
 
 export interface SlashCommand {
   data: AnySlashCommandData;
-  category:
-    | 'Modération'
-    | 'Déplacement'
-    | 'Auto-Mod'
-    | 'Niveaux'
-    | 'Économie'
-    | 'Tickets'
-    | 'Communauté'
-    | 'Vocaux Temp.'
-    | 'Mini-Jeux'
-    | 'Utilitaires';
-  execute: (interaction: ChatInputCommandInteraction, client: BotClient) => Promise<void>;
-  autocomplete?: (interaction: AutocompleteInteraction, client: BotClient) => Promise<void>;
+  category: CommandCategory;
+  execute: (
+    interaction: ChatInputCommandInteraction,
+    client: BotClient,
+    ctx?: CommandExecutionContext,
+  ) => Promise<void>;
+  autocomplete?: (
+    interaction: AutocompleteInteraction,
+    client: BotClient,
+    ctx?: CommandExecutionContext,
+  ) => Promise<void>;
 }
 
 export interface ContextMenuCommand {
@@ -44,6 +46,7 @@ export interface ContextMenuCommand {
   execute: (
     interaction: UserContextMenuCommandInteraction | MessageContextMenuCommandInteraction,
     client: BotClient,
+    ctx?: CommandExecutionContext,
   ) => Promise<void>;
 }
 
@@ -55,17 +58,29 @@ export interface BotEvent {
 
 export interface ButtonHandler {
   customIdPrefix: string;
-  execute: (interaction: ButtonInteraction, client: BotClient) => Promise<void>;
+  execute: (
+    interaction: ButtonInteraction,
+    client: BotClient,
+    ctx?: CommandExecutionContext,
+  ) => Promise<void>;
 }
 
 export interface SelectMenuHandler {
   customIdPrefix: string;
-  execute: (interaction: AnySelectMenuInteraction, client: BotClient) => Promise<void>;
+  execute: (
+    interaction: AnySelectMenuInteraction,
+    client: BotClient,
+    ctx?: CommandExecutionContext,
+  ) => Promise<void>;
 }
 
 export interface ModalHandler {
   customIdPrefix: string;
-  execute: (interaction: ModalSubmitInteraction, client: BotClient) => Promise<void>;
+  execute: (
+    interaction: ModalSubmitInteraction,
+    client: BotClient,
+    ctx?: CommandExecutionContext,
+  ) => Promise<void>;
 }
 
 export interface BotModule {
@@ -86,6 +101,7 @@ export class BotClient extends Client {
   public selectMenus: SelectMenuHandler[] = [];
   public modals: ModalHandler[] = [];
   public modules: BotModule[] = [];
+  public cooldowns = new CooldownStore();
 
   constructor() {
     super({

@@ -66,3 +66,48 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     answerIndex: 3,
   },
 ];
+
+export const HANGMAN_WORDS = [
+  'ORDINATEUR',
+  'DISCORD',
+  'ALGORITHME',
+  'MONTAGNE',
+  'SERVEUR',
+  'CLAVIER',
+  'GALAXIE',
+  'CHOCOLAT',
+  'AVENTURE',
+  'PYRAMIDE',
+  'BIBLIOTHEQUE',
+  'MYSTERE',
+];
+
+export function normalizeHangmanChar(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '');
+}
+
+export function maskHangmanWord(word: string, guessed: Set<string>): string {
+  return word
+    .split('')
+    .map((ch) => (guessed.has(ch) ? ch : '＿'))
+    .join(' ');
+}
+
+export function isHangmanSolved(word: string, guessed: Set<string>): boolean {
+  return word.split('').every((ch) => guessed.has(ch));
+}
+
+export function getBingoClue(guess: number, target: number, mode: 'NORMAL' | 'CHRONO'): string {
+  const direction = guess < target ? 'C’est **plus grand** ⬆️' : 'C’est **plus petit** ⬇️';
+  if (mode === 'NORMAL') return direction;
+
+  const diff = Math.abs(guess - target);
+  if (diff <= 3) return `${direction} • 🔥 **Brûlant !**`;
+  if (diff <= 10) return `${direction} • ♨️ **Chaud !**`;
+  if (diff <= 25) return `${direction} • 🌤️ **Tiède**`;
+  return `${direction} • ❄️ **Froid**`;
+}

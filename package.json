@@ -18,7 +18,7 @@
     "dev:bot": "npm --workspace=@bot/bot run dev",
     "dev:dashboard": "npm --workspace=@bot/dashboard run dev",
     "deploy:commands": "npm --workspace=@bot/bot run deploy:commands",
-    "test": "npm --workspace=@bot/bot run test && npm --workspace=@bot/dashboard run test"
+    "test": "npm --workspace=@bot/database run test && npm --workspace=@bot/bot run test && npm --workspace=@bot/dashboard run test"
   },
   "engines": {
     "node": ">=20.0.0"

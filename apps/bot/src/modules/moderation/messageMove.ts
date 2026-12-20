@@ -19,7 +19,6 @@ async function resendMessageToChannel(targetChannel: TextChannel, msg: Message):
   const content = msg.content || undefined;
   const embeds = msg.embeds.length > 0 ? msg.embeds : undefined;
 
-  // Essayer d'envoyer via webhook pour conserver le pseudo et l'avatar d'origine
   try {
     const webhooks = await targetChannel.fetchWebhooks();
     let webhook = webhooks.find((w) => w.name === 'Kaelis Move');
@@ -37,7 +36,6 @@ async function resendMessageToChannel(targetChannel: TextChannel, msg: Message):
     });
     return;
   } catch {
-    // Fallback propre en Embed si les webhooks ne sont pas autorisés
     const embed = new EmbedBuilder()
       .setColor(COLORS.INFO)
       .setAuthor({
@@ -78,16 +76,23 @@ export const messageMoveCommands: SlashCommand[] = [
         opt
           .setName('supprimer_originaux')
           .setDescription('Supprimer les messages du salon d’origine (défaut : Oui)'),
+      )
+      .addUserOption((opt) =>
+        opt.setName('filtre_membre').setDescription('Déplacer uniquement les messages de ce membre'),
       ),
-    async execute(interaction) {
+    async execute(interaction, _client, ctx) {
       if (!interaction.guild || !interaction.channel || interaction.channel.type !== ChannelType.GuildText) {
         await interaction.reply({ embeds: [errorEmbed('Salon invalide', 'Utilisez cette commande dans un salon textuel.')], ephemeral: true });
         return;
       }
 
       const targetChannel = interaction.options.getChannel('salon_cible', true) as TextChannel;
-      const count = interaction.options.getInteger('nombre', true);
+      const requested = interaction.options.getInteger('nombre', true);
+      const maxMessages = Math.min(50, Math.max(1, Number(ctx?.customParams.maxMessages ?? 25)));
+      const count = Math.min(requested, maxMessages);
+
       const deleteOriginals = interaction.options.getBoolean('supprimer_originaux') ?? true;
+      const filterUser = interaction.options.getUser('filtre_membre');
 
       if (targetChannel.id === interaction.channelId) {
         await interaction.reply({ embeds: [errorEmbed('Salon identique', 'Choisissez un salon différent du salon actuel.')], ephemeral: true });
@@ -96,11 +101,14 @@ export const messageMoveCommands: SlashCommand[] = [
 
       await interaction.deferReply({ ephemeral: true });
 
-      const fetched = await (interaction.channel as TextChannel).messages.fetch({ limit: count });
-      const ordered = [...fetched.values()].reverse();
+      const fetched = await (interaction.channel as TextChannel).messages.fetch({ limit: filterUser ? 100 : count });
+      const filtered = [...fetched.values()]
+        .filter((m) => (!filterUser ? true : m.author.id === filterUser.id))
+        .slice(0, count)
+        .reverse();
 
       let moved = 0;
-      for (const msg of ordered) {
+      for (const msg of filtered) {
         try {
           await resendMessageToChannel(targetChannel, msg);
           if (deleteOriginals && msg.deletable) {

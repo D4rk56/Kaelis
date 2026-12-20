@@ -25,12 +25,7 @@ export async function syncSlashCommands(options: SyncCommandsOptions): Promise<S
   const { token, clientId, body } = options;
   const rest = new REST({ version: '10' }).setToken(token);
 
-  let targetGuildIds = (options.guildIds ?? []).map((id) => id.trim()).filter(Boolean);
-
-  if (targetGuildIds.length === 0) {
-    const guilds = (await rest.get(Routes.userGuilds())) as Array<{ id: string }>;
-    targetGuildIds = guilds.map((g) => g.id);
-  }
+  const targetGuildIds = (options.guildIds ?? []).map((id) => id.trim()).filter(Boolean);
 
   if (targetGuildIds.length > 0) {
     for (const guildId of targetGuildIds) {
@@ -43,6 +38,7 @@ export async function syncSlashCommands(options: SyncCommandsOptions): Promise<S
     };
   }
 
+  // Global deployment when DISCORD_GUILD_ID is unset (avoids per-guild PUT loops and duplicates)
   await rest.put(Routes.applicationCommands(clientId), { body });
   return {
     scope: 'global',

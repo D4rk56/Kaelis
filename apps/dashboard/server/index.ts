@@ -1,27 +1,12 @@
 import 'dotenv/config';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import express from 'express';
-import cors from 'cors';
-import cookieParser from 'cookie-parser';
-import { prisma } from '@bot/database';
-import { aggregateModeratorStats } from './stats.js';
+import type { PrismaClient } from '@bot/database';
+import { createDashboardApp } from './app.js';
 
-const app = express();
 const PORT = Number(process.env.API_PORT ?? 3001);
-const DASHBOARD_URL = process.env.DASHBOARD_URL ?? 'http://localhost:5173';
-const DEMO_MODE = process.env.DEMO_MODE !== 'false';
-
-app.use(cors({ origin: DASHBOARD_URL, credentials: true }));
-app.use(express.json());
-app.use(cookieParser());
-
-// Données de démonstration si la base est vide et DEMO_MODE=true
 const DEMO_GUILD_ID = 'demo-server-fr';
 
-async function ensureDemoData() {
-  if (!DEMO_MODE) return;
+async function ensureDemoData(prisma: PrismaClient, demoMode: boolean): Promise<void> {
+  if (!demoMode) return;
   const existing = await prisma.guildConfig.findUnique({ where: { id: DEMO_GUILD_ID } });
   if (existing) return;
 
@@ -29,6 +14,7 @@ async function ensureDemoData() {
     data: {
       id: DEMO_GUILD_ID,
       name: 'Communauté FR • Serveur Démo',
+      botInstalled: true,
     },
   });
 
@@ -81,8 +67,16 @@ async function ensureDemoData() {
         category: 'Support',
         status: 'CLOSED',
         transcript: JSON.stringify([
-          { authorTag: 'Maxime#1024', content: 'Bonjour, je n’arrive plus à rejoindre le vocal VIP.', createdAt: new Date(now - 7200_000).toISOString() },
-          { authorTag: 'Lucas#0001', content: 'Salut ! C’est corrigé, ton rôle a été mis à jour.', createdAt: new Date(now - 6900_000).toISOString() },
+          {
+            authorTag: 'Maxime#1024',
+            content: 'Bonjour, je n’arrive plus à rejoindre le vocal VIP.',
+            createdAt: new Date(now - 7200_000).toISOString(),
+          },
+          {
+            authorTag: 'Lucas#0001',
+            content: 'Salut ! C’est corrigé, ton rôle a été mis à jour.',
+            createdAt: new Date(now - 6900_000).toISOString(),
+          },
         ]),
         closedAt: new Date(now - 6800_000),
       },
@@ -101,151 +95,11 @@ async function ensureDemoData() {
   });
 }
 
-// Santé de l'API
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, demoMode: DEMO_MODE });
-});
-
-// Liste des serveurs
-app.get('/api/guilds', async (_req, res) => {
-  const guilds = await prisma.guildConfig.findMany({
-    orderBy: { updatedAt: 'desc' },
-    select: { id: true, name: true, icon: true, modModeration: true, modAutomod: true, modLevels: true, modEconomy: true, modTickets: true },
-  });
-  res.json({ guilds, demoMode: DEMO_MODE });
-});
-
-// Configuration d'un serveur
-app.get('/api/guilds/:id/config', async (req, res) => {
-  const config = await prisma.guildConfig.upsert({
-    where: { id: req.params.id },
-    update: {},
-    create: { id: req.params.id, name: `Serveur ${req.params.id}` },
-  });
-  res.json(config);
-});
-
-app.patch('/api/guilds/:id/config', async (req, res) => {
-  const allowedFields = [
-    'modModeration',
-    'modAutomod',
-    'modLevels',
-    'modEconomy',
-    'modTickets',
-    'modWelcome',
-    'modGiveaways',
-    'modSuggestions',
-    'modBirthdays',
-    'modTempVoice',
-    'modGames',
-    'logChannelId',
-    'welcomeChannelId',
-    'goodbyeChannelId',
-    'suggestionChannelId',
-    'birthdayChannelId',
-    'tempVoiceCreatorId',
-    'ticketCategoryId',
-    'welcomeMessage',
-    'goodbyeMessage',
-    'automodConfig',
-    'currencySymbol',
-    'currencyName',
-  ];
-
-  const data: Record<string, unknown> = {};
-  for (const key of allowedFields) {
-    if (req.body[key] !== undefined) {
-      data[key] = req.body[key];
-    }
-  }
-
-  const updated = await prisma.guildConfig.upsert({
-    where: { id: req.params.id },
-    update: data,
-    create: { id: req.params.id, ...data },
-  });
-  res.json(updated);
-});
-
-// Centre de Logs filtrable et paginé
-app.get('/api/guilds/:id/logs', async (req, res) => {
-  const guildId = req.params.id;
-  const action = typeof req.query.action === 'string' && req.query.action !== 'ALL' ? req.query.action : undefined;
-  const moderatorId = typeof req.query.moderatorId === 'string' && req.query.moderatorId ? req.query.moderatorId : undefined;
-  const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  const limit = Math.min(200, Math.max(1, Number(req.query.limit ?? 50)));
-  const page = Math.max(1, Number(req.query.page ?? 1));
-
-  const where: any = { guildId };
-  if (action) where.action = action;
-  if (moderatorId) where.moderatorId = moderatorId;
-  if (search) {
-    where.OR = [
-      { reason: { contains: search } },
-      { moderatorTag: { contains: search } },
-      { targetTag: { contains: search } },
-    ];
-  }
-
-  const [logs, total] = await Promise.all([
-    prisma.moderationLog.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * limit,
-      take: limit,
-    }),
-    prisma.moderationLog.count({ where }),
-  ]);
-
-  res.json({ logs, total, page, totalPages: Math.max(1, Math.ceil(total / limit)) });
-});
-
-// Statistiques détaillées des modérateurs
-app.get('/api/guilds/:id/stats/moderators', async (req, res) => {
-  const guildId = req.params.id;
-  const range = typeof req.query.range === 'string' ? req.query.range : '30d';
-
-  const where: any = { guildId };
-  if (range === '7d') {
-    where.createdAt = { gte: new Date(Date.now() - 7 * 86400_000) };
-  } else if (range === '30d') {
-    where.createdAt = { gte: new Date(Date.now() - 30 * 86400_000) };
-  }
-
-  const logs = await prisma.moderationLog.findMany({
-    where,
-    orderBy: { createdAt: 'desc' },
-  });
-
-  const stats = aggregateModeratorStats(logs);
-  res.json({ range, totalActions: logs.length, ...stats });
-});
-
-// Tickets et transcripts
-app.get('/api/guilds/:id/tickets', async (req, res) => {
-  const tickets = await prisma.ticket.findMany({
-    where: { guildId: req.params.id },
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-  });
-  res.json({ tickets });
-});
-
-// Servir le frontend compilé en production si présent
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientDistDir = path.resolve(__dirname, '../dist-client');
-if (fs.existsSync(clientDistDir)) {
-  app.use(express.static(clientDistDir));
-  app.get('/{*splat}', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
-    res.sendFile(path.join(clientDistDir, 'index.html'));
-  });
-}
-
-async function start() {
-  await ensureDemoData();
+async function start(): Promise<void> {
+  const { app, prisma, demoMode } = createDashboardApp();
+  await ensureDemoData(prisma, demoMode);
   app.listen(PORT, () => {
-    console.log(`🌐 API Dashboard lancée sur http://localhost:${PORT} (DEMO_MODE=${DEMO_MODE})`);
+    console.log(`🌐 API Dashboard lancée sur http://localhost:${PORT} (DEMO_MODE=${demoMode})`);
   });
 }
 
