@@ -95,6 +95,217 @@ export interface ModuleDefinition {
   defaultEnabled: boolean;
 }
 
+export interface EmbedFieldConfig {
+  name: string;
+  value: string;
+  inline: boolean;
+}
+
+export interface EmbedTemplateConfig {
+  enabled: boolean;
+  content?: string;
+  color?: string;
+  title?: string;
+  description?: string;
+  authorName?: string;
+  authorIconUrl?: string;
+  thumbnailUrl?: string;
+  imageUrl?: string;
+  footerText?: string;
+  footerIconUrl?: string;
+  timestamp?: boolean;
+  fields?: EmbedFieldConfig[];
+}
+
+export interface TemplateVariableDefinition {
+  token: string;
+  label: string;
+  description: string;
+  kind: 'text' | 'image';
+  example: string;
+}
+
+export const TEMPLATE_VARIABLES: TemplateVariableDefinition[] = [
+  { token: '{mention}', label: 'Mention', description: 'Mention Discord du membre (@pseudo)', kind: 'text', example: '@Alex' },
+  { token: '{membre}', label: 'Pseudo', description: 'Nom d’utilisateur du membre', kind: 'text', example: 'Alex' },
+  { token: '{user}', label: 'User', description: 'Alias anglais de {membre}', kind: 'text', example: 'Alex' },
+  { token: '{tag}', label: 'Tag', description: 'Tag complet du membre', kind: 'text', example: 'alex#0' },
+  { token: '{id}', label: 'ID', description: 'Identifiant Discord du membre', kind: 'text', example: '123456789012345678' },
+  { token: '{avatar}', label: 'Avatar / Logo', description: 'URL de l’avatar (logo) Discord du membre', kind: 'image', example: 'https://cdn.discordapp.com/embed/avatars/0.png' },
+  { token: '{serveur}', label: 'Serveur', description: 'Nom du serveur Discord', kind: 'text', example: 'Kaelis Community' },
+  { token: '{server}', label: 'Server', description: 'Alias anglais de {serveur}', kind: 'text', example: 'Kaelis Community' },
+  { token: '{serveur_icone}', label: 'Icône serveur', description: 'URL de l’icône du serveur Discord', kind: 'image', example: 'https://cdn.discordapp.com/embed/avatars/1.png' },
+  { token: '{server_icon}', label: 'Server icon', description: 'Alias anglais de {serveur_icone}', kind: 'image', example: 'https://cdn.discordapp.com/embed/avatars/1.png' },
+  { token: '{compteur}', label: 'Membres', description: 'Nombre total de membres du serveur', kind: 'text', example: '128' },
+  { token: '{member_count}', label: 'Member count', description: 'Alias anglais de {compteur}', kind: 'text', example: '128' },
+  { token: '{date}', label: 'Date', description: 'Date actuelle (format FR)', kind: 'text', example: '20/12/2026' },
+  { token: '{salon}', label: 'Salon', description: 'Nom du salon actuel', kind: 'text', example: '#général' },
+  { token: '{commande}', label: 'Commande', description: 'Nom de la commande exécutée', kind: 'text', example: '/bienvenue' },
+];
+
+export interface TemplateVariableContext {
+  username: string;
+  mention: string;
+  tag: string;
+  userId: string;
+  avatarUrl: string;
+  serverName: string;
+  serverIconUrl?: string;
+  memberCount: number;
+  channelName?: string;
+  commandName?: string;
+  date?: string;
+}
+
+const IMAGE_VARIABLE_TOKENS = new Set(['{avatar}', '{serveur_icone}', '{server_icon}']);
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export function resolveTemplateVariables(template: string, ctx: TemplateVariableContext): string {
+  const dateStr = ctx.date ?? new Date().toLocaleDateString('fr-FR');
+  return template
+    .replaceAll('{mention}', ctx.mention)
+    .replaceAll('{membre}', ctx.username)
+    .replaceAll('{user}', ctx.username)
+    .replaceAll('{tag}', ctx.tag)
+    .replaceAll('{id}', ctx.userId)
+    .replaceAll('{avatar}', ctx.avatarUrl)
+    .replaceAll('{serveur}', ctx.serverName)
+    .replaceAll('{server}', ctx.serverName)
+    .replaceAll('{serveur_icone}', ctx.serverIconUrl ?? '')
+    .replaceAll('{server_icon}', ctx.serverIconUrl ?? '')
+    .replaceAll('{compteur}', String(ctx.memberCount))
+    .replaceAll('{member_count}', String(ctx.memberCount))
+    .replaceAll('{date}', dateStr)
+    .replaceAll('{salon}', ctx.channelName ?? '')
+    .replaceAll('{commande}', ctx.commandName ? `/${ctx.commandName.replace(/^\//, '')}` : '');
+}
+
+function validateEmbedUrlField(field: string, value: unknown): { ok: true; value?: string } | { ok: false; error: string } {
+  if (value === undefined || value === null) return { ok: true, value: undefined };
+  if (typeof value !== 'string') {
+    return { ok: false, error: `Le champ "${field}" doit être une chaîne de caractères.` };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { ok: true, value: '' };
+  if (trimmed.length > 1000) {
+    return { ok: false, error: `Le champ "${field}" ne doit pas dépasser 1000 caractères.` };
+  }
+  if (IMAGE_VARIABLE_TOKENS.has(trimmed)) {
+    return { ok: true, value: trimmed };
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return { ok: true, value: trimmed };
+  }
+  return {
+    ok: false,
+    error: `Le champ "${field}" doit être une URL http(s) valide ou une variable d’image ({avatar}, {serveur_icone}).`,
+  };
+}
+
+export function validateEmbedTemplate(
+  raw: unknown,
+): { ok: true; value: EmbedTemplateConfig } | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'Le modèle d’embed doit être un objet JSON.' };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.enabled !== 'boolean') {
+    return { ok: false, error: 'Le champ "enabled" de l’embed doit être un booléen.' };
+  }
+
+  const out: EmbedTemplateConfig = { enabled: obj.enabled };
+
+  const stringLimits: Array<[keyof EmbedTemplateConfig, number]> = [
+    ['content', 2000],
+    ['title', 256],
+    ['description', 4096],
+    ['authorName', 256],
+    ['footerText', 2048],
+  ];
+
+  for (const [key, maxLen] of stringLimits) {
+    const val = obj[key];
+    if (val === undefined || val === null) continue;
+    if (typeof val !== 'string') {
+      return { ok: false, error: `Le champ "${key}" de l’embed doit être une chaîne.` };
+    }
+    if (val.length > maxLen) {
+      return { ok: false, error: `Le champ "${key}" de l’embed ne doit pas dépasser ${maxLen} caractères.` };
+    }
+    (out as unknown as Record<string, unknown>)[key] = val;
+  }
+
+  if (obj.color !== undefined && obj.color !== null && obj.color !== '') {
+    if (typeof obj.color !== 'string' || !HEX_COLOR_RE.test(obj.color.trim())) {
+      return { ok: false, error: 'La couleur de l’embed doit être au format hexadécimal (#RRGGBB).' };
+    }
+    out.color = obj.color.trim();
+  }
+
+  const urlFields: Array<keyof EmbedTemplateConfig> = [
+    'authorIconUrl',
+    'thumbnailUrl',
+    'imageUrl',
+    'footerIconUrl',
+  ];
+  for (const field of urlFields) {
+    const check = validateEmbedUrlField(String(field), obj[field]);
+    if (!check.ok) return check;
+    if (check.value !== undefined) {
+      (out as unknown as Record<string, unknown>)[field] = check.value;
+    }
+  }
+
+  if (obj.timestamp !== undefined) {
+    if (typeof obj.timestamp !== 'boolean') {
+      return { ok: false, error: 'Le champ "timestamp" de l’embed doit être un booléen.' };
+    }
+    out.timestamp = obj.timestamp;
+  }
+
+  if (obj.fields !== undefined) {
+    if (!Array.isArray(obj.fields)) {
+      return { ok: false, error: 'Le champ "fields" de l’embed doit être un tableau.' };
+    }
+    if (obj.fields.length > 25) {
+      return { ok: false, error: 'Un embed ne peut pas dépasser 25 champs.' };
+    }
+    const validatedFields: EmbedFieldConfig[] = [];
+    for (const f of obj.fields) {
+      if (!f || typeof f !== 'object' || Array.isArray(f)) {
+        return { ok: false, error: 'Chaque champ de l’embed doit être un objet.' };
+      }
+      const fo = f as Record<string, unknown>;
+      const name = typeof fo.name === 'string' ? fo.name : '';
+      const value = typeof fo.value === 'string' ? fo.value : '';
+      const inline = typeof fo.inline === 'boolean' ? fo.inline : false;
+      if (name.length > 256) {
+        return { ok: false, error: 'Le nom d’un champ ne doit pas dépasser 256 caractères.' };
+      }
+      if (value.length > 1024) {
+        return { ok: false, error: 'La valeur d’un champ ne doit pas dépasser 1024 caractères.' };
+      }
+      validatedFields.push({ name, value, inline });
+    }
+    out.fields = validatedFields;
+  }
+
+  return { ok: true, value: out };
+}
+
+export function parseEmbedTemplate(raw?: string | null): EmbedTemplateConfig | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (Object.keys(parsed).length === 0) return null;
+    const check = validateEmbedTemplate(parsed);
+    return check.ok ? check.value : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface GuildCommandConfigView {
   commandName: string;
   enabled: boolean;
@@ -104,6 +315,7 @@ export interface GuildCommandConfigView {
   blockedChannelIds: string[];
   cooldownSeconds: number;
   customParams: Record<string, number | boolean | string>;
+  customEmbed: EmbedTemplateConfig | null;
   meta: CommandDefinitionMeta;
 }
 
@@ -253,6 +465,8 @@ export interface ModuleSettings {
     dmEnabled: boolean;
     dmMessage: string;
     goodbyeEmbedEnabled: boolean;
+    welcomeEmbed?: EmbedTemplateConfig | null;
+    goodbyeEmbed?: EmbedTemplateConfig | null;
   };
   economy: {
     dropAmount: number;
@@ -310,6 +524,8 @@ export const DEFAULT_MODULE_SETTINGS: ModuleSettings = {
     dmEnabled: false,
     dmMessage: 'Bienvenue sur **{serveur}** !',
     goodbyeEmbedEnabled: true,
+    welcomeEmbed: null,
+    goodbyeEmbed: null,
   },
   economy: {
     dropAmount: 100,
@@ -1727,6 +1943,7 @@ export interface CommandConfigPatchInput {
   blockedChannelIds?: string[];
   cooldownSeconds?: number;
   customParams?: Record<string, unknown>;
+  customEmbed?: EmbedTemplateConfig | null;
 }
 
 export interface ValidatedCommandConfigPatch {
@@ -1737,6 +1954,7 @@ export interface ValidatedCommandConfigPatch {
   blockedChannelIds?: string[];
   cooldownSeconds?: number;
   customParams?: Record<string, number | boolean | string>;
+  customEmbed?: EmbedTemplateConfig | null;
 }
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
@@ -1831,6 +2049,16 @@ export function validateCommandConfigPatch(
       validatedParams[key] = check.value;
     }
     data.customParams = validatedParams;
+  }
+
+  if ('customEmbed' in raw && raw.customEmbed !== undefined) {
+    if (raw.customEmbed === null) {
+      data.customEmbed = null;
+    } else {
+      const check = validateEmbedTemplate(raw.customEmbed);
+      if (!check.ok) return check;
+      data.customEmbed = check.value;
+    }
   }
 
   return { ok: true, data };

@@ -7,10 +7,12 @@ import {
   hasDiscordAdminPermission,
   mergeCommandParams,
   parseAutomodConfig,
+  parseEmbedTemplate,
   parseJsonArray,
   parseLogEnabledEvents,
   parseModuleSettings,
   validateCommandConfigPatch,
+  validateEmbedTemplate,
   type CachedChannelInfo,
   type CachedRoleInfo,
   type CommandCategory,
@@ -402,6 +404,14 @@ function validateModuleSettingsPatch(
             return { ok: false, error: 'moduleSettings.welcome.dmMessage ne doit pas dépasser 2000 caractères.' };
           }
           merged.welcome.dmMessage = v;
+        } else if (k === 'welcomeEmbed' || k === 'goodbyeEmbed') {
+          if (v === null) {
+            merged.welcome[k] = null;
+          } else {
+            const check = validateEmbedTemplate(v);
+            if (!check.ok) return check;
+            merged.welcome[k] = check.value;
+          }
         } else {
           return { ok: false, error: `Champ inconnu moduleSettings.welcome.${k}.` };
         }
@@ -459,6 +469,7 @@ function buildCommandView(meta: CommandDefinitionMeta, row?: GuildCommandConfig)
     blockedChannelIds: row ? parseJsonArray<string>(row.blockedChannelIds) : [],
     cooldownSeconds: row ? row.cooldownSeconds : meta.defaultCooldownSeconds,
     customParams: mergeCommandParams(meta.name, row?.customParams),
+    customEmbed: parseEmbedTemplate(row?.customEmbed),
     meta,
   };
 }
@@ -872,6 +883,9 @@ export function createGuildsRouter(deps: GuildsRouterDeps): Router {
     if (patch.blockedChannelIds !== undefined) updateData.blockedChannelIds = JSON.stringify(patch.blockedChannelIds);
     if (patch.cooldownSeconds !== undefined) updateData.cooldownSeconds = patch.cooldownSeconds;
     if (patch.customParams !== undefined) updateData.customParams = JSON.stringify(mergedCustomParams);
+    if (patch.customEmbed !== undefined) {
+      updateData.customEmbed = patch.customEmbed ? JSON.stringify(patch.customEmbed) : '{}';
+    }
 
     const upserted = await prisma.guildCommandConfig.upsert({
       where: { guildId_commandName: { guildId, commandName } },
@@ -886,6 +900,7 @@ export function createGuildsRouter(deps: GuildsRouterDeps): Router {
         blockedChannelIds: JSON.stringify(patch.blockedChannelIds ?? []),
         cooldownSeconds: patch.cooldownSeconds ?? meta.defaultCooldownSeconds,
         customParams: JSON.stringify(mergedCustomParams),
+        customEmbed: patch.customEmbed ? JSON.stringify(patch.customEmbed) : '{}',
       },
     });
 

@@ -14,10 +14,13 @@ import {
   MODULE_DEFINITIONS,
   mergeCommandParams,
   parseAutomodConfig,
+  parseEmbedTemplate,
   parseJsonArray,
   parseLogEnabledEvents,
   parseModuleSettings,
+  resolveTemplateVariables,
   validateCommandConfigPatch,
+  validateEmbedTemplate,
 } from './catalog.js';
 import {
   canManageGuild,
@@ -261,5 +264,54 @@ describe('@bot/database Discord Administrator permissions & helpers', () => {
     expect(parseModuleSettings(JSON.stringify({ captcha: { maxAttempts: 5 } })).captcha.maxAttempts).toBe(5);
     expect(parseJsonArray('["a","b"]')).toEqual(['a', 'b']);
     expect(parseJsonArray('invalid')).toEqual([]);
+  });
+});
+
+describe('@bot/database embed templates & variable resolution', () => {
+  it('resolves text and image template variables safely', () => {
+    const out = resolveTemplateVariables('Bienvenue {mention} ({membre}) sur {serveur} [{compteur}] {avatar} {serveur_icone}', {
+      username: 'Alex',
+      mention: '<@123>',
+      tag: 'alex#0',
+      userId: '123',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/123/abc.png',
+      serverName: 'Kaelis',
+      serverIconUrl: 'https://cdn.discordapp.com/icons/456/def.png',
+      memberCount: 42,
+    });
+    expect(out).toBe(
+      'Bienvenue <@123> (Alex) sur Kaelis [42] https://cdn.discordapp.com/avatars/123/abc.png https://cdn.discordapp.com/icons/456/def.png',
+    );
+  });
+
+  it('validates embed templates and rejects invalid colors or URLs', () => {
+    const valid = validateEmbedTemplate({
+      enabled: true,
+      color: '#22c55e',
+      title: 'Bienvenue {membre}',
+      description: 'Salut {mention} !',
+      thumbnailUrl: '{avatar}',
+      footerIconUrl: '{serveur_icone}',
+      fields: [{ name: 'Rôle', value: 'Nouveau', inline: true }],
+    });
+    expect(valid.ok).toBe(true);
+
+    expect(validateEmbedTemplate({ enabled: true, color: 'not-a-color' }).ok).toBe(false);
+    expect(validateEmbedTemplate({ enabled: true, thumbnailUrl: 'javascript:alert(1)' }).ok).toBe(false);
+    expect(parseEmbedTemplate('{}')).toBeNull();
+    expect(parseEmbedTemplate('not-json')).toBeNull();
+
+    const patch = validateCommandConfigPatch('bienvenue', {
+      customEmbed: {
+        enabled: true,
+        color: '#5865f2',
+        thumbnailUrl: '{avatar}',
+        description: 'Bienvenue {mention} !',
+      },
+    });
+    expect(patch.ok).toBe(true);
+    if (patch.ok) {
+      expect(patch.data.customEmbed?.thumbnailUrl).toBe('{avatar}');
+    }
   });
 });

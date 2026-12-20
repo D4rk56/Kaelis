@@ -3,6 +3,7 @@ import type {
   CachedChannelInfo,
   CachedRoleInfo,
   CommandDefinitionMeta,
+  EmbedTemplateConfig,
   GuildCommandConfigView,
   LogEventKey,
   ModuleDefinition,
@@ -227,6 +228,7 @@ export interface CommandConfigUpdateInput {
   blockedChannelIds?: string[];
   cooldownSeconds?: number;
   customParams?: Record<string, number | boolean | string>;
+  customEmbed?: EmbedTemplateConfig | null;
 }
 
 export interface BulkCommandsPatchInput {

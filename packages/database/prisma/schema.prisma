@@ -102,6 +102,7 @@ model GuildCommandConfig {
   blockedChannelIds String   @default("[]")
   cooldownSeconds   Int      @default(0)
   customParams      String   @default("{}")
+  customEmbed       String   @default("{}")
   updatedAt         DateTime @updatedAt
 
   @@unique([guildId, commandName])

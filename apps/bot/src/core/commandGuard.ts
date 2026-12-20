@@ -4,28 +4,34 @@ import {
   hasDiscordAdminPermission,
   mergeCommandParams,
   MODULE_BY_KEY,
+  parseEmbedTemplate,
   parseJsonArray,
   parseModuleSettings,
   prisma,
+  resolveTemplateVariables,
   type CommandCategory,
+  type EmbedTemplateConfig,
   type GuildCommandConfig,
   type GuildConfig,
   type ModuleKey,
   type ModuleSettings,
+  type TemplateVariableContext,
 } from '@bot/database';
 import {
+  EmbedBuilder,
   PermissionFlagsBits,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   type Interaction,
 } from 'discord.js';
-import { errorEmbed } from '../utils/embeds.js';
+import { applyCustomEmbedOverride, errorEmbed } from '../utils/embeds.js';
 import type { BotClient, SlashCommand } from './BotClient.js';
 
 export interface CommandExecutionContext {
   guildConfig: GuildConfig | null;
   commandConfig: GuildCommandConfig | null;
   customParams: Record<string, number | boolean | string>;
+  customEmbed: EmbedTemplateConfig | null;
   moduleSettings: ModuleSettings;
 }
 
@@ -253,6 +259,7 @@ export async function checkModuleAndCommandAccess(
       guildConfig: null,
       commandConfig: null,
       customParams: commandName ? mergeCommandParams(commandName, null) : {},
+      customEmbed: null,
       moduleSettings: parseModuleSettings(null),
     };
     return { allowed: true, ctx };
@@ -269,6 +276,7 @@ export async function checkModuleAndCommandAccess(
     guildConfig,
     commandConfig,
     customParams: commandName ? mergeCommandParams(commandName, commandConfig?.customParams) : {},
+    customEmbed: parseEmbedTemplate(commandConfig?.customEmbed),
     moduleSettings: parseModuleSettings(guildConfig?.moduleSettings),
   };
 
@@ -418,6 +426,69 @@ export async function executeCommandWithGuards(
       );
       return false;
     }
+  }
+
+  const customEmbed = check.ctx.customEmbed;
+  if (customEmbed?.enabled) {
+    const channelObj = interaction.channel as { name?: string } | null | undefined;
+    const avatarUrl =
+      typeof interaction.user?.displayAvatarURL === 'function'
+        ? interaction.user.displayAvatarURL({ size: 512, extension: 'png' })
+        : '';
+    const serverIconUrl =
+      typeof interaction.guild?.iconURL === 'function'
+        ? (interaction.guild.iconURL({ size: 256, extension: 'png' }) ?? undefined)
+        : undefined;
+    const templateCtx: TemplateVariableContext = {
+      username: interaction.user?.username ?? 'Membre',
+      mention: interaction.user?.id ? `<@${interaction.user.id}>` : '@Membre',
+      tag: interaction.user?.tag ?? interaction.user?.username ?? 'Membre',
+      userId: interaction.user?.id ?? '',
+      avatarUrl,
+      serverName: interaction.guild?.name ?? '',
+      serverIconUrl,
+      memberCount: interaction.guild?.memberCount ?? 0,
+      channelName: channelObj?.name ? `#${channelObj.name}` : undefined,
+      commandName,
+    };
+
+    const transformPayload = (options: unknown): unknown => {
+      if (!options || typeof options !== 'object') return options;
+      const obj = options as Record<string, unknown>;
+      const next: Record<string, unknown> = { ...obj };
+      if (Array.isArray(obj.embeds) && obj.embeds.length > 0) {
+        const first = obj.embeds[0];
+        if (first instanceof EmbedBuilder) {
+          next.embeds = [applyCustomEmbedOverride(first, customEmbed, templateCtx), ...obj.embeds.slice(1)];
+        }
+      }
+      if (customEmbed.content?.trim() && next.content === undefined) {
+        next.content = resolveTemplateVariables(customEmbed.content, templateCtx);
+      }
+      return next;
+    };
+
+    const origReply = interaction.reply?.bind(interaction);
+    const origEditReply = interaction.editReply?.bind(interaction);
+    const origFollowUp = interaction.followUp?.bind(interaction);
+
+    const proxied = new Proxy(interaction, {
+      get(target, prop, receiver) {
+        if (prop === 'reply' && origReply) {
+          return (opts: unknown) => origReply(transformPayload(opts) as never);
+        }
+        if (prop === 'editReply' && origEditReply) {
+          return (opts: unknown) => origEditReply(transformPayload(opts) as never);
+        }
+        if (prop === 'followUp' && origFollowUp) {
+          return (opts: unknown) => origFollowUp(transformPayload(opts) as never);
+        }
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    await cmd.execute(proxied, client, check.ctx);
+    return true;
   }
 
   await cmd.execute(interaction, client, check.ctx);

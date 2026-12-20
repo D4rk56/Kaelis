@@ -1142,7 +1142,7 @@ describe('Modules M2 — Économie, Modération, Tickets & Bienvenue (Transactio
         reply: ticketReply,
       } as never,
       new BotClient(),
-      { guildConfig: null, commandConfig: null, customParams: { maxOpenPerUser: 2 }, moduleSettings: {} as never },
+      { guildConfig: null, commandConfig: null, customParams: { maxOpenPerUser: 2 }, customEmbed: null, moduleSettings: {} as never },
     );
     expect(createChannelSpy).not.toHaveBeenCalled();
     expect(JSON.stringify(ticketReply.mock.calls[0][0])).toContain('limite de **2**');
@@ -1180,5 +1180,65 @@ describe('Modules M2 — Économie, Modération, Tickets & Bienvenue (Transactio
       roles: { add: roleAddAllowed },
     });
     expect(roleAddAllowed).toHaveBeenCalledWith('role-auto-1');
+  });
+
+  it('résout {avatar} et {serveur_icone} dans les embeds de bienvenue et overrides de commande', async () => {
+    const { buildEmbedFromTemplate, applyCustomEmbedOverride, baseEmbed } = await import('./utils/embeds.js');
+    const { formatWelcomeTemplate } = await import('./modules/welcome/index.js');
+
+    const fakeMember = {
+      id: 'u99',
+      user: {
+        username: 'Luna',
+        tag: 'luna#0',
+        displayAvatarURL: () => 'https://cdn.discordapp.com/avatars/u99/logo.png',
+      },
+      guild: {
+        name: 'Kaelis Guild',
+        memberCount: 77,
+        iconURL: () => 'https://cdn.discordapp.com/icons/g1/icon.png',
+      },
+    } as never;
+
+    expect(formatWelcomeTemplate('Bienvenue {mention} ! Avatar: {avatar}', fakeMember)).toBe(
+      'Bienvenue <@u99> ! Avatar: https://cdn.discordapp.com/avatars/u99/logo.png',
+    );
+
+    const ctx = {
+      username: 'Luna',
+      mention: '<@u99>',
+      tag: 'luna#0',
+      userId: 'u99',
+      avatarUrl: 'https://cdn.discordapp.com/avatars/u99/logo.png',
+      serverName: 'Kaelis Guild',
+      serverIconUrl: 'https://cdn.discordapp.com/icons/g1/icon.png',
+      memberCount: 77,
+    };
+
+    const built = buildEmbedFromTemplate(
+      {
+        enabled: true,
+        color: '#22c55e',
+        title: 'Bienvenue {membre}',
+        description: 'Salut {mention} sur {serveur}',
+        thumbnailUrl: '{avatar}',
+        footerText: '{serveur}',
+        footerIconUrl: '{serveur_icone}',
+      },
+      ctx,
+    );
+    const json = built.toJSON();
+    expect(json.title).toBe('Bienvenue Luna');
+    expect(json.description).toBe('Salut <@u99> sur Kaelis Guild');
+    expect(json.thumbnail?.url).toBe('https://cdn.discordapp.com/avatars/u99/logo.png');
+    expect(json.footer?.icon_url).toBe('https://cdn.discordapp.com/icons/g1/icon.png');
+
+    const overridden = applyCustomEmbedOverride(
+      baseEmbed().setTitle('Original'),
+      { enabled: true, title: 'Modifié {membre}', thumbnailUrl: '{avatar}' },
+      ctx,
+    ).toJSON();
+    expect(overridden.title).toBe('Modifié Luna');
+    expect(overridden.thumbnail?.url).toBe('https://cdn.discordapp.com/avatars/u99/logo.png');
   });
 });

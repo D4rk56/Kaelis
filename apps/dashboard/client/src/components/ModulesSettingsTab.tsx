@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
   AutomodConfig,
+  EmbedTemplateConfig,
   LogEventKey,
   ModuleDefinition,
   ModuleKey,
@@ -32,6 +33,7 @@ import {
   fetchLevelRewards,
   fetchShopItems,
 } from '../api.js';
+import { EmbedEditor } from './EmbedEditor.js';
 import {
   ChannelMultiSelect,
   ChannelSelect,
@@ -605,6 +607,62 @@ export function ModulesSettingsTab({
               selectedIds={staffRoleIds}
               roles={roles}
               onChange={setStaffRoleIds}
+            />
+          </div>
+
+          <div className="pt-4 border-t border-white/[0.07] space-y-6">
+            <EmbedEditor
+              value={
+                ms.welcome.welcomeEmbed ?? {
+                  enabled: false,
+                  content: 'Bienvenue {mention} !',
+                  color: '#22c55e',
+                  authorName: '{membre} a rejoint {serveur}',
+                  authorIconUrl: '{avatar}',
+                  title: 'Bienvenue sur {serveur} !',
+                  description: welcomeMessage,
+                  thumbnailUrl: '{avatar}',
+                  imageUrl: '',
+                  footerText: 'ID : {id} • {date}',
+                  footerIconUrl: '{serveur_icone}',
+                  timestamp: true,
+                  fields: [],
+                }
+              }
+              onChange={(next: EmbedTemplateConfig) =>
+                setMs({ ...ms, welcome: { ...ms.welcome, welcomeEmbed: next } })
+              }
+              guildName={config.name ?? 'Serveur Discord'}
+              presetMode="welcome"
+              enableLabel="Embed personnalisé de bienvenue (avec avatar & mention)"
+              enableDescription="Remplace l’embed par défaut lorsqu’un membre rejoint le serveur. Utilisez {avatar} pour afficher automatiquement le logo/avatar du membre."
+            />
+
+            <EmbedEditor
+              value={
+                ms.welcome.goodbyeEmbed ?? {
+                  enabled: false,
+                  content: '',
+                  color: '#1e1f22',
+                  authorName: 'Départ de {membre}',
+                  authorIconUrl: '{avatar}',
+                  title: 'Au revoir {membre}...',
+                  description: goodbyeMessage,
+                  thumbnailUrl: '{avatar}',
+                  imageUrl: '',
+                  footerText: 'ID : {id} • {date}',
+                  footerIconUrl: '{serveur_icone}',
+                  timestamp: true,
+                  fields: [],
+                }
+              }
+              onChange={(next: EmbedTemplateConfig) =>
+                setMs({ ...ms, welcome: { ...ms.welcome, goodbyeEmbed: next } })
+              }
+              guildName={config.name ?? 'Serveur Discord'}
+              presetMode="goodbye"
+              enableLabel="Embed personnalisé de départ"
+              enableDescription="Remplace l’embed par défaut lorsqu’un membre quitte le serveur."
             />
           </div>
 

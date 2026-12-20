@@ -3,6 +3,7 @@ import type {
   CachedChannelInfo,
   CachedRoleInfo,
   CommandCategory,
+  EmbedTemplateConfig,
   GuildCommandConfigView,
 } from '@bot/database/catalog';
 import {
@@ -10,6 +11,7 @@ import {
   Clock,
   Filter,
   Hash,
+  LayoutTemplate,
   Power,
   RotateCcw,
   Save,
@@ -24,6 +26,7 @@ import {
   resetGuildCommand,
   updateGuildCommand,
 } from '../api.js';
+import { EmbedEditor } from './EmbedEditor.js';
 import { ChannelMultiSelect, RoleMultiSelect } from './PickerInputs.js';
 
 interface CommandsConfiguratorTabProps {
@@ -67,6 +70,7 @@ export function CommandsConfiguratorTab({
           cmd.blockedRoleIds.length > 0 ||
           cmd.allowedChannelIds.length > 0 ||
           cmd.blockedChannelIds.length > 0 ||
+          Boolean(cmd.customEmbed?.enabled) ||
           Object.entries(cmd.customParams).some(([k, v]) => cmd.meta.defaultParams[k] !== v);
         if (!isCustom) return false;
       }
@@ -321,6 +325,12 @@ export function CommandsConfiguratorTab({
                       {channelCount} salon{channelCount > 1 ? 's' : ''}
                     </span>
                   )}
+                  {cmd.customEmbed?.enabled && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 border border-violet-500/30 px-2 py-0.5 text-violet-300">
+                      <LayoutTemplate size={11} />
+                      Embed
+                    </span>
+                  )}
                   {hasCustomParams && (
                     <span
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 border ${
@@ -359,6 +369,7 @@ export function CommandsConfiguratorTab({
       {selectedCommand && (
         <CommandEditorDrawer
           guildId={guildId}
+          guildName={config.name ?? 'Serveur Discord'}
           command={selectedCommand}
           roles={config.cachedRolesParsed}
           channels={config.cachedChannelsParsed}
@@ -376,6 +387,7 @@ export function CommandsConfiguratorTab({
 
 interface CommandEditorDrawerProps {
   guildId: string;
+  guildName: string;
   command: GuildCommandConfigView;
   roles: CachedRoleInfo[];
   channels: CachedChannelInfo[];
@@ -384,8 +396,25 @@ interface CommandEditorDrawerProps {
   onNotify: (msg: { type: 'success' | 'error'; text: string }) => void;
 }
 
+const EMPTY_EMBED: EmbedTemplateConfig = {
+  enabled: false,
+  content: '',
+  color: '#5865f2',
+  authorName: '',
+  authorIconUrl: '',
+  title: '',
+  description: '',
+  thumbnailUrl: '{avatar}',
+  imageUrl: '',
+  footerText: '',
+  footerIconUrl: '',
+  timestamp: true,
+  fields: [],
+};
+
 function CommandEditorDrawer({
   guildId,
+  guildName,
   command,
   roles,
   channels,
@@ -393,6 +422,7 @@ function CommandEditorDrawer({
   onSaved,
   onNotify,
 }: CommandEditorDrawerProps) {
+  const [drawerTab, setDrawerTab] = useState<'settings' | 'embed'>('settings');
   const [enabled, setEnabled] = useState(command.enabled);
   const [cooldownSeconds, setCooldownSeconds] = useState(command.cooldownSeconds);
   const [allowedRoleIds, setAllowedRoleIds] = useState<string[]>(command.allowedRoleIds);
@@ -403,6 +433,7 @@ function CommandEditorDrawer({
     ...command.meta.defaultParams,
     ...command.customParams,
   });
+  const [customEmbed, setCustomEmbed] = useState<EmbedTemplateConfig>(command.customEmbed ?? { ...EMPTY_EMBED });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -413,6 +444,7 @@ function CommandEditorDrawer({
     setAllowedChannelIds(command.allowedChannelIds);
     setBlockedChannelIds(command.blockedChannelIds);
     setCustomParams({ ...command.meta.defaultParams, ...command.customParams });
+    setCustomEmbed(command.customEmbed ?? { ...EMPTY_EMBED });
   }, [command]);
 
   async function handleSave(e: React.FormEvent) {
@@ -428,6 +460,7 @@ function CommandEditorDrawer({
         allowedChannelIds,
         blockedChannelIds,
         customParams,
+        customEmbed,
       });
       onNotify({ type: 'success', text: `Configuration de /${command.commandName} sauvegardée.` });
       onSaved(res.command);
@@ -459,7 +492,7 @@ function CommandEditorDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-      <div className="w-full max-w-2xl bg-[#0f131d] border-l border-white/[0.07] h-full flex flex-col shadow-2xl">
+      <div className="w-full max-w-4xl bg-[#0f131d] border-l border-white/[0.07] h-full flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.07]">
           <div>
             <div className="flex items-center gap-2">
@@ -480,7 +513,52 @@ function CommandEditorDrawer({
           </button>
         </div>
 
+        {/* Drawer Tabs */}
+        <div className="flex gap-2 px-6 pt-3 pb-2 border-b border-white/[0.07] bg-[#0f131d]">
+          <button
+            type="button"
+            onClick={() => setDrawerTab('settings')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+              drawerTab === 'settings'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#181a20] text-slate-400 border-white/[0.07] hover:text-slate-200'
+            }`}
+          >
+            <Sliders size={13} />
+            Paramètres & Permissions
+          </button>
+          <button
+            type="button"
+            onClick={() => setDrawerTab('embed')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border transition cursor-pointer ${
+              drawerTab === 'embed'
+                ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+                : 'bg-[#181a20] text-slate-400 border-white/[0.07] hover:text-slate-200'
+            }`}
+          >
+            <LayoutTemplate size={13} />
+            Édition de l’Embed
+            {customEmbed.enabled && (
+              <span className="ml-1 h-2 w-2 rounded-full bg-emerald-400" />
+            )}
+          </button>
+        </div>
+
         <form onSubmit={(e) => void handleSave(e)} className="flex-1 overflow-y-auto p-6 space-y-6">
+          {drawerTab === 'embed' && (
+            <EmbedEditor
+              value={customEmbed}
+              onChange={setCustomEmbed}
+              guildName={guildName}
+              commandName={command.commandName}
+              presetMode={command.commandName === 'bienvenue' ? 'welcome' : 'command'}
+              enableLabel={`Personnaliser l’embed de /${command.commandName}`}
+              enableDescription="Surcharge le titre, la description, les couleurs, les images ({avatar}, {serveur_icone}) et le pied de page."
+            />
+          )}
+
+          {drawerTab === 'settings' && (
+          <>
           {/* Activation + Cooldown */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-white/[0.07] bg-[#282c36] p-4">
             <div className="flex items-center justify-between">
@@ -675,6 +753,8 @@ function CommandEditorDrawer({
               </div>
             )}
           </div>
+          </>
+          )}
 
           <div className="sticky bottom-0 bg-[#0f131d] pt-3 pb-1 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
             <button
