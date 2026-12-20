@@ -9,6 +9,8 @@ jobs:
   test-and-build:
     name: Tests & Build
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:${{ github.workspace }}/packages/database/prisma/ci-test.db
 
     steps:
       - name: Checkout repository
@@ -31,6 +33,9 @@ jobs:
 
       - name: Generate Prisma client
         run: npm run db:generate
+
+      - name: Push Prisma schema
+        run: npm run db:push
 
       - name: Build all workspaces
         run: npm run build

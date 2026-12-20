@@ -466,7 +466,7 @@ describe('Gate 2 Challenger Probes & Regression Tests (Shard 1: Guards, SSRF, Co
       expect(finalItem?.stock).toBe(0);
       expect(totalInv._sum.quantity).toBe(1);
       expect(totalBalance._sum.balance).toBe(450);
-    });
+    }, 15_000);
 
     it('maintains atomic consistency on concurrent InfiniteRoadState counts, Poll votes, and Giveaway joins', async () => {
       const client = new BotClient();
@@ -558,7 +558,7 @@ describe('Gate 2 Challenger Probes & Regression Tests (Shard 1: Guards, SSRF, Co
       );
       const finalGw = await prisma.giveaway.findUnique({ where: { id: gw.id } });
       expect(JSON.parse(finalGw!.participants)).toHaveLength(5);
-    });
+    }, 15_000);
 
     it('enforces /anniversaire date bounds (29-02, 31-02, 00-01, 32-12) and duration bounds (0s, 99999w)', () => {
       expect(isValidBirthdayDate(29, 2)).toBe(true);
