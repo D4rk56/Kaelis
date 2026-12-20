@@ -228,7 +228,21 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
       await handler.execute(interaction, client);
     }
   } catch (err) {
-    console.error('[InteractionCreate] Erreur:', err);
+    const interactionType = interaction.type;
+    const interactionName =
+      'commandName' in interaction
+        ? interaction.commandName
+        : 'customId' in interaction
+          ? interaction.customId
+          : interactionType;
+    const guildId = interaction.guildId ?? 'DM';
+    const stack = err instanceof Error ? err.stack ?? err.message : String(err);
+    console.error('[InteractionCreate] Erreur:', {
+      type: interactionType,
+      name: interactionName,
+      guildId,
+      error: stack,
+    });
     const embed = errorEmbed('Erreur interne', 'Une erreur est survenue lors de l’exécution de cette action.');
     if (interaction.isRepliable()) {
       if (interaction.replied || interaction.deferred) {
@@ -236,6 +250,8 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
       } else {
         await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral }).catch(() => null);
       }
+    } else if (interaction.isAutocomplete() && !interaction.responded) {
+      await interaction.respond([]).catch(() => null);
     }
   }
 });

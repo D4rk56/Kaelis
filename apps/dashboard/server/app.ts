@@ -136,12 +136,27 @@ export function createDashboardApp(deps: DashboardAppDeps = {}): DashboardAppCon
   }
 
   // Gestion propre des erreurs JSON malformées et erreurs internes
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
     if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+      console.error('[Dashboard API] Erreur requête:', {
+        method: req.method,
+        route: req.originalUrl,
+        status: 400,
+        error: err.message,
+      });
       res.status(400).json({ error: 'Corps JSON malformé.' });
       return;
     }
-    console.error('❌ Erreur Dashboard Server:', err);
+    console.error('[Dashboard API] Erreur interne:', {
+      method: req.method,
+      route: req.originalUrl,
+      status: 500,
+      error: err instanceof Error ? err.stack ?? err.message : String(err),
+    });
     res.status(500).json({ error: 'Erreur interne du serveur.' });
   });
 

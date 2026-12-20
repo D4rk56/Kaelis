@@ -634,7 +634,7 @@ export const utilitiesModule: BotModule = {
           const role = interaction.options.getRole('role', true) as Role;
           await interaction.reply({
             embeds: [
-              baseEmbed(role.color || COLORS.INFO)
+              baseEmbed(role.colors.primaryColor || COLORS.INFO)
                 .setTitle(`🎭 Rôle — ${role.name}`)
                 .addFields(
                   { name: 'Identifiant', value: `\`${role.id}\``, inline: true },
@@ -1102,9 +1102,15 @@ export const utilitiesModule: BotModule = {
         if (cmd.embedTitle || cmd.embedColor) {
           const embed = baseEmbed(parseColorOrDefault(cmd.embedColor)).setDescription(rendered);
           if (cmd.embedTitle) embed.setTitle(cmd.embedTitle);
-          await interaction.reply({ embeds: [embed], ephemeral: cmd.ephemeral });
+          await interaction.reply({
+            embeds: [embed],
+            ...(cmd.ephemeral ? { flags: MessageFlags.Ephemeral } : {}),
+          });
         } else {
-          await interaction.reply({ content: rendered, ephemeral: cmd.ephemeral });
+          await interaction.reply({
+            content: rendered,
+            ...(cmd.ephemeral ? { flags: MessageFlags.Ephemeral } : {}),
+          });
         }
       },
     },

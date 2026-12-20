@@ -445,7 +445,7 @@ export const automodModule: BotModule = {
   ],
   events: [
     {
-      name: 'messageCreate',
+      name: Events.MessageCreate,
       async execute(_client, message: Message) {
         if (!message.guild || message.author.bot) return;
         if (message.member?.permissions.has(PermissionFlagsBits.ManageMessages)) return;

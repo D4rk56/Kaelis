@@ -3,6 +3,7 @@ import {
   MessageFlags,
   ActionRowBuilder,
   ChannelType,
+  Events,
   ModalBuilder,
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -818,7 +819,7 @@ export const communicationModule: BotModule = {
   ],
   events: [
     {
-      name: 'messageCreate',
+      name: Events.MessageCreate,
       async execute(client, message: Message) {
         if (!message.guild || message.author.bot || message.webhookId) return;
 

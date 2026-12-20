@@ -12,7 +12,7 @@ export function serializeGuildRoles(guild: Guild): CachedRoleInfo[] {
     .map((role) => ({
       id: role.id,
       name: role.name,
-      color: role.color,
+      color: role.colors.primaryColor,
       position: role.position,
       managed: role.managed,
     }));

@@ -5,6 +5,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
+  Events,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type Message,
@@ -301,7 +302,7 @@ export const levelsModule: BotModule = {
   ],
   events: [
     {
-      name: 'messageCreate',
+      name: Events.MessageCreate,
       async execute(_client, message: Message) {
         if (!message.guild || message.author.bot) return;
 

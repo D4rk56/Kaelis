@@ -2,6 +2,7 @@ import { parseModuleSettings, prisma } from '@bot/database';
 import {
   MessageFlags,
   ChannelType,
+  Events,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type Message,
@@ -396,7 +397,7 @@ export const engagementModule: BotModule = {
   ],
   events: [
     {
-      name: 'messageCreate',
+      name: Events.MessageCreate,
       async execute(_client, message: Message) {
         if (!message.guild || message.author.bot) return;
 

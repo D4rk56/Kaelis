@@ -4,6 +4,7 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  Events,
   ModalBuilder,
   SlashCommandBuilder,
   TextInputBuilder,
@@ -742,7 +743,7 @@ export const gamesModule: BotModule = {
   ],
   events: [
     {
-      name: 'messageCreate',
+      name: Events.MessageCreate,
       async execute(_client, message: Message) {
         if (!message.guild || message.author.bot) return;
         const val = Number.parseInt(message.content.trim(), 10);
