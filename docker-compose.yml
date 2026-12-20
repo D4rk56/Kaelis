@@ -1,0 +1,32 @@
+services:
+  bot:
+    build:
+      context: .
+      target: bot
+    container_name: kaelis-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "file:/app/data/kaelis.db"
+    volumes:
+      - kaelis-data:/app/data
+
+  dashboard:
+    build:
+      context: .
+      target: dashboard
+    container_name: kaelis-dashboard
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "file:/app/data/kaelis.db"
+      API_PORT: "3001"
+    ports:
+      - "3001:3001"
+    volumes:
+      - kaelis-data:/app/data
+
+volumes:
+  kaelis-data:

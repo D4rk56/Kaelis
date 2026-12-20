@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model GuildConfig {
+  id                  String   @id
+  name                String?
+  icon                String?
+
+  // Modules activés
+  modModeration       Boolean  @default(true)
+  modAutomod          Boolean  @default(true)
+  modLevels           Boolean  @default(true)
+  modEconomy          Boolean  @default(true)
+  modTickets          Boolean  @default(true)
+  modWelcome          Boolean  @default(true)
+  modGiveaways        Boolean  @default(true)
+  modSuggestions      Boolean  @default(true)
+  modBirthdays        Boolean  @default(true)
+  modTempVoice        Boolean  @default(true)
+  modGames            Boolean  @default(true)
+
+  // Salons
+  logChannelId        String?
+  welcomeChannelId    String?
+  goodbyeChannelId    String?
+  suggestionChannelId String?
+  birthdayChannelId   String?
+  tempVoiceCreatorId  String?
+  tempVoiceCategoryId String?
+  ticketCategoryId    String?
+  ticketLogChannelId  String?
+
+  // Messages & rôles
+  welcomeMessage      String   @default("Bienvenue {mention} sur **{serveur}** ! Nous sommes maintenant **{compteur}** membres.")
+  goodbyeMessage      String   @default("Au revoir **{membre}**, merci d'avoir fait partie de **{serveur}**.")
+  autoRoleIds         String   @default("[]")
+  staffRoleIds        String   @default("[]")
+
+  // Configuration Auto-Modération (JSON)
+  automodConfig       String   @default("{\"antiSpam\":true,\"antiLinks\":false,\"antiInvites\":true,\"antiCaps\":true,\"antiMentions\":true,\"antiRaid\":false,\"maxMentions\":5,\"spamThreshold\":5,\"spamIntervalMs\":5000}")
+
+  // Configuration Économie / XP
+  currencySymbol      String   @default("🪙")
+  currencyName        String   @default("crédits")
+  xpPerMessageMin     Int      @default(15)
+  xpPerMessageMax     Int      @default(25)
+  xpPerVoiceMinute    Int      @default(5)
+
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model ModerationLog {
+  id           String   @id @default(cuid())
+  guildId      String
+  action       String   // BAN | UNBAN | KICK | TIMEOUT | WARN | CLEAR | VOICE_MOVE | MESSAGE_MOVE | TICKET_CLOSE | AUTOMOD | LOCK | UNLOCK | SLOWMODE
+  moderatorId  String
+  moderatorTag String
+  targetId     String?
+  targetTag    String?
+  channelId    String?
+  reason       String?
+  metadata     String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([guildId, createdAt])
+  @@index([guildId, moderatorId])
+  @@index([guildId, action])
+}
+
+model Warning {
+  id           String   @id @default(cuid())
+  guildId      String
+  userId       String
+  moderatorId  String
+  moderatorTag String   @default("Staff")
+  reason       String
+  createdAt    DateTime @default(now())
+
+  @@index([guildId, userId])
+}
+
+model UserProfile {
+  id           String    @id @default(cuid())
+  guildId      String
+  userId       String
+  username     String?
+  xp           Int       @default(0)
+  level        Int       @default(0)
+  voiceMinutes Int       @default(0)
+  balance      Int       @default(100)
+  lastDaily    DateTime?
+  dailyStreak  Int       @default(0)
+  lastWork     DateTime?
+  birthday     String?   // Format JJ-MM
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([guildId, userId])
+  @@index([guildId, xp])
+  @@index([guildId, balance])
+}
+
+model ShopItem {
+  id          String          @id @default(cuid())
+  guildId     String
+  name        String
+  description String          @default("")
+  price       Int
+  roleId      String?
+  stock       Int             @default(-1) // -1 = illimité
+  createdAt   DateTime        @default(now())
+  inventories UserInventory[]
+
+  @@index([guildId])
+}
+
+model UserInventory {
+  id       String   @id @default(cuid())
+  guildId  String
+  userId   String
+  itemId   String
+  quantity Int      @default(1)
+  item     ShopItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, userId, itemId])
+}
+
+model LevelRoleReward {
+  id      String @id @default(cuid())
+  guildId String
+  level   Int
+  roleId  String
+
+  @@unique([guildId, level])
+}
+
+model Ticket {
+  id          String    @id @default(cuid())
+  guildId     String
+  channelId   String    @unique
+  creatorId   String
+  creatorTag  String    @default("Membre")
+  claimedById String?
+  claimedTag  String?
+  category    String    @default("Support")
+  status      String    @default("OPEN") // OPEN | CLOSED
+  transcript  String    @default("[]")
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+
+  @@index([guildId, status])
+}
+
+model Giveaway {
+  id           String   @id @default(cuid())
+  guildId      String
+  channelId    String
+  messageId    String   @unique
+  prize        String
+  winnerCount  Int      @default(1)
+  hostId       String
+  endsAt       DateTime
+  ended        Boolean  @default(false)
+  participants String   @default("[]")
+  createdAt    DateTime @default(now())
+
+  @@index([ended, endsAt])
+}
+
+model Suggestion {
+  id        String   @id @default(cuid())
+  guildId   String
+  channelId String
+  messageId String   @unique
+  authorId  String
+  authorTag String   @default("Membre")
+  content   String
+  status    String   @default("PENDING") // PENDING | APPROVED | DENIED
+  reason    String?
+  upvotes   String   @default("[]")
+  downvotes String   @default("[]")
+  createdAt DateTime @default(now())
+
+  @@index([guildId, status])
+}
+
+model ReactionRolePanel {
+  id          String   @id @default(cuid())
+  guildId     String
+  channelId   String
+  messageId   String   @unique
+  title       String
+  description String   @default("")
+  items       String   @default("[]") // [{ roleId, label, emoji }]
+  createdAt   DateTime @default(now())
+}
+
+model TempVoiceChannel {
+  channelId String   @id
+  guildId   String
+  ownerId   String
+  createdAt DateTime @default(now())
+
+  @@index([guildId])
+}

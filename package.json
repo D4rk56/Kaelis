@@ -1,0 +1,26 @@
+{
+  "name": "kaelis-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kaelis — Bot Discord moderne 100% en français avec Dashboard Web, logs et statistiques modérateurs.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:generate": "npm --workspace=@bot/database run generate",
+    "db:push": "npm --workspace=@bot/database run push",
+    "db:studio": "npm --workspace=@bot/database run studio",
+    "build:db": "npm --workspace=@bot/database run build",
+    "build:bot": "npm --workspace=@bot/bot run build",
+    "build:dashboard": "npm --workspace=@bot/dashboard run build",
+    "build": "npm run build:db && npm run build:bot && npm run build:dashboard",
+    "dev:bot": "npm --workspace=@bot/bot run dev",
+    "dev:dashboard": "npm --workspace=@bot/dashboard run dev",
+    "deploy:commands": "npm --workspace=@bot/bot run deploy:commands",
+    "test": "npm --workspace=@bot/bot run test && npm --workspace=@bot/dashboard run test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
