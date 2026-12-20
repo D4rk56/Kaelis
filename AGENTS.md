@@ -56,8 +56,13 @@ Ce fichier définit l'architecture, les commandes, les conventions et les contra
 - **Builds Docker & Releases** :
   - Le workflow `.github/workflows/docker.yml` ne construit et ne publie les images GHCR (`ghcr.io/d4rk56/kaelis-bot`, `ghcr.io/d4rk56/kaelis-dashboard`) **qu'à partir des tags `v*`** (ou déclenchement manuel `workflow_dispatch`).
   - Le workflow `.github/workflows/release.yml` crée automatiquement la GitHub Release correspondante sur chaque tag `v*`.
-  - Procédure de release :
-    ```bash
-    git tag -a v1.0.0 -m "Release v1.0.0"
-    git push origin main --tags
-    ```
+  - Procédure de release (checklist obligatoire avant tout tag/push) :
+    1. Synchroniser `"version"` dans les 4 `package.json` (`package.json`, `apps/bot/package.json`, `apps/dashboard/package.json`, `packages/database/package.json`).
+    2. Mettre à jour `CHANGELOG.md` avec les changements de la version.
+    3. Vérifier que `.env.example` documente toutes les variables d'environnement utilisées (et que `DEMO_MODE=false` est rappelé pour la production).
+    4. Lancer `npm run db:generate`, `npm run build` et `npm test` (avec `DATABASE_URL` sérialisé).
+    5. Créer le tag annoté puis pousser :
+       ```bash
+       git tag -a vX.Y.Z -m "Release vX.Y.Z"
+       git push origin main --tags
+       ```
