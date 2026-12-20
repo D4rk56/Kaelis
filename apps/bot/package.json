@@ -16,7 +16,7 @@
     "dotenv": "^18.0.10"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
+    "@types/node": "^26.6.12",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^5.1.2"
