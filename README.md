@@ -1,7 +1,7 @@
 # Kaelis — Bot Discord Moderne 100 % Français
 
-[![CI](https://github.com/D4rk56/Discord-Bot/actions/workflows/ci.yml/badge.svg)](https://github.com/D4rk56/Discord-Bot/actions/workflows/ci.yml)
-[![Docker Build & Publish](https://github.com/D4rk56/Discord-Bot/actions/workflows/docker.yml/badge.svg)](https://github.com/D4rk56/Discord-Bot/actions/workflows/docker.yml)
+[![CI](https://github.com/D4rk56/Kaelis/actions/workflows/ci.yml/badge.svg)](https://github.com/D4rk56/Kaelis/actions/workflows/ci.yml)
+[![Docker Build & Publish](https://github.com/D4rk56/Kaelis/actions/workflows/docker.yml/badge.svg)](https://github.com/D4rk56/Kaelis/actions/workflows/docker.yml)
 
 **Kaelis** est un bot Discord complet en **TypeScript / Discord.js v14**, accompagné de **SQLite (Prisma ORM)** et d'un **Dashboard Web moderne** (React + Vite + TailwindCSS + Recharts) intégrant le **centre de logs** et les **statistiques des modérateurs**.
 
