@@ -39,7 +39,7 @@ const ACTION_META: Record<string, { label: string; color: string }> = {
   AUTOMOD: { label: 'Auto-Mod', color: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
   LOCK: { label: 'Verrouillage', color: 'bg-slate-600/30 text-slate-200 border-slate-500/40' },
   UNLOCK: { label: 'Déverrouillage', color: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  SLOWMODE: { label: 'Mode lent', color: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30' },
+  SLOWMODE: { label: 'Mode lent', color: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
 };
 
 export function LogsStatsTab({
@@ -74,8 +74,8 @@ export function LogsStatsTab({
             onClick={() => setView('logs')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               view === 'logs'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <ScrollText size={15} />
@@ -86,8 +86,8 @@ export function LogsStatsTab({
             onClick={() => setView('stats')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               view === 'stats'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <BarChart3 size={15} />
@@ -105,14 +105,14 @@ export function LogsStatsTab({
                 value={logSearch}
                 onChange={(e) => onLogSearchChange(e.target.value)}
                 placeholder="Rechercher raison, modérateur, cible..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#121722] border border-slate-700 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#282c36] border border-white/[0.10] text-sm text-slate-100 focus:outline-none focus:border-sky-500"
               />
             </div>
 
             <select
               value={logAction}
               onChange={(e) => onLogActionChange(e.target.value)}
-              className="rounded-xl bg-[#121722] border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+              className="rounded-xl bg-[#282c36] border border-white/[0.10] px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
             >
               <option value="ALL">Toutes les actions</option>
               {Object.entries(ACTION_META).map(([k, v]) => (
@@ -123,9 +123,9 @@ export function LogsStatsTab({
             </select>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] overflow-x-auto">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-900/70 text-slate-400 text-xs uppercase">
+              <thead className="bg-[#181a20]/80 text-slate-400 text-xs uppercase">
                 <tr>
                   <th className="px-4 py-3">Action</th>
                   <th className="px-4 py-3">Modérateur</th>
@@ -177,7 +177,7 @@ export function LogsStatsTab({
                   type="button"
                   disabled={logsPage <= 1}
                   onClick={() => onLogsPageChange(logsPage - 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#121722] px-3 py-1.5 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] bg-[#282c36] px-3 py-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                   Précédent
@@ -186,7 +186,7 @@ export function LogsStatsTab({
                   type="button"
                   disabled={logsPage >= logsTotalPages}
                   onClick={() => onLogsPageChange(logsPage + 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#121722] px-3 py-1.5 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] bg-[#282c36] px-3 py-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   Suivant
                   <ChevronRight size={14} />
@@ -215,8 +215,8 @@ export function LogsStatsTab({
                   onClick={() => onStatsRangeChange(r.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
                     statsRange === r.id
-                      ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                      : 'bg-[#121722] text-slate-400 border-slate-700'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                      : 'bg-[#282c36] text-slate-400 border-white/[0.10]'
                   }`}
                 >
                   {r.label}
@@ -225,7 +225,7 @@ export function LogsStatsTab({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-5">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5">
             <h3 className="font-semibold text-white mb-4">Nombre d’actions par modérateur</h3>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
@@ -242,9 +242,9 @@ export function LogsStatsTab({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] overflow-x-auto">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-900/70 text-slate-400 text-xs uppercase">
+              <thead className="bg-[#181a20]/80 text-slate-400 text-xs uppercase">
                 <tr>
                   <th className="px-4 py-3">Rang</th>
                   <th className="px-4 py-3">Modérateur</th>
@@ -258,7 +258,7 @@ export function LogsStatsTab({
               <tbody className="divide-y divide-slate-800/70">
                 {(stats?.moderators ?? []).map((m, idx) => (
                   <tr key={m.moderatorId} className="hover:bg-slate-800/30">
-                    <td className="px-4 py-3 font-bold text-indigo-400">#{idx + 1}</td>
+                    <td className="px-4 py-3 font-bold text-sky-400">#{idx + 1}</td>
                     <td className="px-4 py-3 font-medium text-white">{m.moderatorTag}</td>
                     <td className="px-4 py-3 font-semibold text-white">{m.total}</td>
                     <td className="px-4 py-3">{(m.byAction.BAN ?? 0) + (m.byAction.KICK ?? 0)}</td>

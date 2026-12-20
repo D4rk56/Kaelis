@@ -56,7 +56,7 @@ export function OverviewTab({
   return (
     <div className="space-y-6">
       {/* Guild header */}
-      <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
             <h2 className="text-2xl font-bold text-white">{config.name ?? `Serveur ${config.id}`}</h2>
@@ -75,14 +75,14 @@ export function OverviewTab({
           <button
             type="button"
             onClick={() => onNavigateTab('commands')}
-            className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white transition cursor-pointer"
+            className="rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-white transition cursor-pointer"
           >
             Configurer les commandes
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab('modules')}
-            className="rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
+            className="rounded-xl border border-white/[0.10] bg-slate-800/70 hover:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
           >
             Paramètres des modules
           </button>
@@ -101,7 +101,7 @@ export function OverviewTab({
           title="Commandes actives"
           value={`${enabledCommandsCount} / ${commands.length}`}
           sub={`${customizedCommandsCount} personnalisée${customizedCommandsCount > 1 ? 's' : ''}`}
-          icon={<Terminal size={18} className="text-indigo-400" />}
+          icon={<Terminal size={18} className="text-sky-400" />}
         />
         <StatCard
           title="Actions modération"
@@ -119,13 +119,13 @@ export function OverviewTab({
 
       {/* Activity Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-2xl border border-slate-800 bg-[#121722] p-5">
+        <div className="lg:col-span-2 rounded-2xl border border-white/[0.07] bg-[#282c36] p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-white">Activité récente de la modération (30j)</h3>
             <button
               type="button"
               onClick={() => onNavigateTab('logs')}
-              className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              className="text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
             >
               Voir les logs →
             </button>
@@ -146,13 +146,13 @@ export function OverviewTab({
         </div>
 
         {/* Module quick summary */}
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-5 flex flex-col">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold text-white">État des modules</h3>
             <button
               type="button"
               onClick={() => onNavigateTab('modules')}
-              className="text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
+              className="text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
             >
               Gérer →
             </button>
@@ -163,7 +163,7 @@ export function OverviewTab({
               return (
                 <div
                   key={mod.key}
-                  className="flex items-center justify-between rounded-lg bg-slate-900/60 px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-lg bg-[#1c1e25] px-3 py-2 text-xs"
                 >
                   <span className="text-slate-200 truncate">
                     <span className="mr-1.5">{mod.emoji}</span>
@@ -217,7 +217,7 @@ function StatCard({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#121722] p-5">
+    <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5">
       <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
         <span>{title}</span>
         {icon}

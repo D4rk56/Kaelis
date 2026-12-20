@@ -57,14 +57,14 @@ export function EmbedBuilderTab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Form */}
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-5 space-y-4">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 space-y-4">
           <div className="grid grid-cols-4 gap-3">
             <div className="col-span-3">
               <label className="text-xs text-slate-400 block mb-1">Titre</label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10] px-3 py-2 text-sm text-white"
               />
             </div>
             <div>
@@ -73,7 +73,7 @@ export function EmbedBuilderTab() {
                 type="color"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
-                className="h-10 w-full rounded bg-slate-900 border border-slate-700 cursor-pointer"
+                className="h-10 w-full rounded bg-[#181a20] border border-white/[0.10] cursor-pointer"
               />
             </div>
           </div>
@@ -84,7 +84,7 @@ export function EmbedBuilderTab() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
-              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg bg-[#181a20] border border-white/[0.10] px-3 py-2 text-sm text-white"
             />
           </div>
 
@@ -95,7 +95,7 @@ export function EmbedBuilderTab() {
                 value={thumbnailUrl}
                 onChange={(e) => setThumbnailUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10] px-3 py-2 text-xs text-white"
               />
             </div>
             <div>
@@ -104,7 +104,7 @@ export function EmbedBuilderTab() {
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10] px-3 py-2 text-xs text-white"
               />
             </div>
           </div>
@@ -114,7 +114,7 @@ export function EmbedBuilderTab() {
             <input
               value={footer}
               onChange={(e) => setFooter(e.target.value)}
-              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white"
+              className="w-full rounded-lg bg-[#181a20] border border-white/[0.10] px-3 py-2 text-sm text-white"
             />
           </div>
 
@@ -134,7 +134,7 @@ export function EmbedBuilderTab() {
             </div>
 
             {fields.map((f, idx) => (
-              <div key={idx} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 space-y-2">
+              <div key={idx} className="rounded-xl border border-white/[0.07] bg-[#1c1e25] p-3 space-y-2">
                 <div className="flex gap-2">
                   <input
                     value={f.name}
@@ -142,7 +142,7 @@ export function EmbedBuilderTab() {
                       setFields(fields.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))
                     }
                     placeholder="Nom"
-                    className="flex-1 rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+                    className="flex-1 rounded-lg bg-slate-950 border border-white/[0.10] px-2.5 py-1.5 text-xs text-white"
                   />
                   <label className="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
                     <input
@@ -170,7 +170,7 @@ export function EmbedBuilderTab() {
                     setFields(fields.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)))
                   }
                   placeholder="Valeur"
-                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+                  className="w-full rounded-lg bg-slate-950 border border-white/[0.10] px-2.5 py-1.5 text-xs text-white"
                 />
               </div>
             ))}
@@ -179,7 +179,7 @@ export function EmbedBuilderTab() {
 
         {/* Preview + JSON */}
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-800 bg-[#313338] p-6">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#313338] p-6">
             <p className="text-xs text-slate-300 mb-3">Aperçu style Discord</p>
             <div className="rounded bg-[#2b2d31] p-4 border-l-4 space-y-2" style={{ borderLeftColor: color }}>
               <div className="flex justify-between gap-4">
@@ -215,13 +215,13 @@ export function EmbedBuilderTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-4 space-y-2">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-300">Export JSON Discord</span>
               <button
                 type="button"
                 onClick={() => void handleCopyJson()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
               >
                 {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
                 {copied ? 'Copié !' : 'Copier JSON'}

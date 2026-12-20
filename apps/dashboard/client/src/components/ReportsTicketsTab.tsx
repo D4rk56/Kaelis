@@ -67,8 +67,8 @@ export function ReportsTicketsTab({
             onClick={() => setView('reports')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               view === 'reports'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <AlertTriangle size={15} />
@@ -79,8 +79,8 @@ export function ReportsTicketsTab({
             onClick={() => setView('tickets')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               view === 'tickets'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <TicketIcon size={15} />
@@ -105,8 +105,8 @@ export function ReportsTicketsTab({
                 onClick={() => setStatusFilter(s.id)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium border cursor-pointer ${
                   statusFilter === s.id
-                    ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                    : 'bg-[#121722] text-slate-400 border-slate-800'
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                    : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
                 }`}
               >
                 {s.label}
@@ -118,12 +118,12 @@ export function ReportsTicketsTab({
             {filteredReports.map((rep) => {
               const meta = REPORT_STATUS_META[rep.status] ?? {
                 label: rep.status,
-                cls: 'bg-slate-800 text-slate-300 border-slate-700',
+                cls: 'bg-slate-800 text-slate-300 border-white/[0.10]',
               };
               return (
                 <div
                   key={rep.id}
-                  className="rounded-2xl border border-slate-800 bg-[#121722] p-5 flex flex-wrap items-start justify-between gap-4"
+                  className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 flex flex-wrap items-start justify-between gap-4"
                 >
                   <div className="space-y-1.5 flex-1 min-w-[260px]">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -140,9 +140,9 @@ export function ReportsTicketsTab({
 
                     <p className="text-sm font-semibold text-white">
                       Cible : <span className="text-rose-300">{rep.targetUserTag}</span> • Signalé par{' '}
-                      <span className="text-indigo-300">{rep.reporterTag}</span>
+                      <span className="text-sky-300">{rep.reporterTag}</span>
                     </p>
-                    <p className="text-sm text-slate-300 bg-slate-900/70 rounded-xl p-3">{rep.reason}</p>
+                    <p className="text-sm text-slate-300 bg-[#181a20]/80 rounded-xl p-3">{rep.reason}</p>
 
                     <div className="flex flex-wrap gap-3 text-xs text-slate-400">
                       {rep.source && <span>Source : {rep.source}</span>}
@@ -152,7 +152,7 @@ export function ReportsTicketsTab({
                           href={rep.evidenceUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-indigo-400 hover:underline"
+                          className="inline-flex items-center gap-1 text-sky-400 hover:underline"
                         >
                           Preuve <ExternalLink size={12} />
                         </a>
@@ -188,7 +188,7 @@ export function ReportsTicketsTab({
                         type="button"
                         disabled={busyId === rep.id}
                         onClick={() => void handleStatusChange(rep.id, 'DISMISSED')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer"
                       >
                         <XCircle size={14} />
                         Classer
@@ -200,7 +200,7 @@ export function ReportsTicketsTab({
             })}
 
             {filteredReports.length === 0 && (
-              <div className="rounded-2xl border border-slate-800 bg-[#121722] p-10 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-10 text-center text-sm text-slate-500">
                 Aucun signalement dans cette catégorie.
               </div>
             )}
@@ -218,8 +218,8 @@ export function ReportsTicketsTab({
                 onClick={() => setSelectedTicket(t)}
                 className={`w-full text-left rounded-2xl border p-4 transition cursor-pointer ${
                   selectedTicket?.id === t.id
-                    ? 'border-indigo-500 bg-indigo-500/10'
-                    : 'border-slate-800 bg-[#121722] hover:border-slate-700'
+                    ? 'border-sky-500 bg-sky-500/10'
+                    : 'border-white/[0.07] bg-[#282c36] hover:border-white/[0.10]'
                 }`}
               >
                 <div className="flex justify-between items-center gap-2">
@@ -244,13 +244,13 @@ export function ReportsTicketsTab({
             ))}
 
             {tickets.length === 0 && (
-              <div className="rounded-2xl border border-slate-800 bg-[#121722] p-8 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-8 text-center text-sm text-slate-500">
                 Aucun ticket enregistré.
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-5">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5">
             <h3 className="font-semibold text-white mb-3">Transcript du ticket</h3>
             {selectedTicket ? (
               <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
@@ -265,9 +265,9 @@ export function ReportsTicketsTab({
                       return <p className="text-sm text-slate-500">Aucun message archivé.</p>;
                     }
                     return msgs.map((m, i) => (
-                      <div key={i} className="rounded-xl bg-slate-900/70 p-3 text-sm">
+                      <div key={i} className="rounded-xl bg-[#181a20]/80 p-3 text-sm">
                         <div className="flex justify-between text-xs text-slate-400 mb-1">
-                          <span className="font-semibold text-indigo-300">{m.authorTag}</span>
+                          <span className="font-semibold text-sky-300">{m.authorTag}</span>
                           <span>{new Date(m.createdAt).toLocaleString('fr-FR')}</span>
                         </div>
                         <p className="text-slate-200 whitespace-pre-wrap">{m.content}</p>

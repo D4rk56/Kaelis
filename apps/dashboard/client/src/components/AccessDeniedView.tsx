@@ -17,8 +17,8 @@ export function AccessDeniedView({
   onLogout,
 }: AccessDeniedViewProps) {
   return (
-    <div className="min-h-screen bg-[#0b0e14] text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-lg rounded-2xl border border-rose-500/30 bg-[#121722] p-8 shadow-2xl">
+    <div className="min-h-screen bg-[#1e2026] text-slate-100 flex items-center justify-center p-6">
+      <div className="w-full max-w-lg rounded-2xl border border-rose-500/30 bg-[#252830] p-8 shadow-2xl">
         <div className="flex items-center gap-3.5 mb-5">
           <div className="h-12 w-12 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
             <ShieldAlert size={26} />
@@ -33,7 +33,7 @@ export function AccessDeniedView({
 
         <p className="text-sm text-slate-300 leading-relaxed">
           Vous n’êtes pas autorisé à accéder à la configuration du serveur{' '}
-          <code className="rounded bg-slate-900 px-1.5 py-0.5 text-xs text-slate-200">{guildId}</code>.
+          <code className="rounded bg-[#181a20] px-1.5 py-0.5 text-xs text-slate-200">{guildId}</code>.
         </p>
 
         {reason && (
@@ -42,7 +42,7 @@ export function AccessDeniedView({
           </div>
         )}
 
-        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2 text-xs text-slate-300">
+        <div className="mt-5 rounded-xl border border-white/[0.06] bg-[#1c1e25] p-4 space-y-2 text-xs text-slate-300">
           <p className="font-semibold text-slate-200">Conditions requises pour administrer un serveur :</p>
           <ul className="list-disc list-inside space-y-1 text-slate-400">
             <li>
@@ -50,7 +50,7 @@ export function AccessDeniedView({
             </li>
             <li>
               Votre compte Discord doit posséder la permission{' '}
-              <strong className="text-slate-200">Administrateur</strong> (bit <code className="text-indigo-300">0x8</code>) ou être propriétaire du serveur.
+              <strong className="text-slate-200">Administrateur</strong> (bit <code className="text-sky-300">0x8</code>) ou être propriétaire du serveur.
             </li>
           </ul>
         </div>
@@ -59,7 +59,7 @@ export function AccessDeniedView({
           <button
             type="button"
             onClick={onBackToGuilds}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition cursor-pointer"
           >
             <ArrowLeft size={16} />
             Mes serveurs autorisés
@@ -67,7 +67,7 @@ export function AccessDeniedView({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#1c1e25] hover:bg-[#2f333f] px-4 py-2.5 text-sm font-medium text-slate-200 transition cursor-pointer"
           >
             <RefreshCw size={15} />
             Réessayer
@@ -75,7 +75,7 @@ export function AccessDeniedView({
           <button
             type="button"
             onClick={onLogout}
-            className="ml-auto inline-flex items-center gap-2 rounded-xl border border-slate-800 hover:border-slate-700 px-3.5 py-2.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            className="ml-auto inline-flex items-center gap-2 rounded-xl border border-white/10 hover:border-white/20 px-3.5 py-2.5 text-xs font-medium text-slate-400 hover:text-slate-200 transition cursor-pointer"
           >
             <LogOut size={14} />
             Déconnexion

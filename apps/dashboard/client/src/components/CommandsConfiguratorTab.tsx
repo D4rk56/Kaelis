@@ -163,7 +163,7 @@ export function CommandsConfiguratorTab({
             type="button"
             disabled={busyBulk || filteredCommands.length === 0}
             onClick={() => void handleBulk('reset')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-slate-800/70 hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer disabled:opacity-40"
           >
             <RotateCcw size={14} />
             Réinitialiser
@@ -172,7 +172,7 @@ export function CommandsConfiguratorTab({
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl border border-slate-800 bg-[#121722] p-4 space-y-3">
+      <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-4 space-y-3">
         <div className="flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[220px]">
             <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
@@ -180,7 +180,7 @@ export function CommandsConfiguratorTab({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une commande (/ban, /niveau, sous-commande...)"
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#181a20] border border-white/[0.10]/80 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export function CommandsConfiguratorTab({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="rounded-xl bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500"
             >
               <option value="ALL">Tous les statuts ({commands.length})</option>
               <option value="ENABLED">Activées uniquement</option>
@@ -204,8 +204,8 @@ export function CommandsConfiguratorTab({
             onClick={() => setSelectedCategory('ALL')}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
               selectedCategory === 'ALL'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#181a20]/80 text-slate-400 border-white/[0.07] hover:text-slate-200'
             }`}
           >
             Toutes ({commands.length})
@@ -219,8 +219,8 @@ export function CommandsConfiguratorTab({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                    : 'bg-slate-900/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                    : 'bg-[#181a20]/80 text-slate-400 border-white/[0.07] hover:text-slate-200'
                 }`}
               >
                 {cat} ({count})
@@ -246,8 +246,8 @@ export function CommandsConfiguratorTab({
               key={cmd.commandName}
               className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 transition ${
                 selectedName === cmd.commandName
-                  ? 'border-indigo-500 bg-indigo-500/10'
-                  : 'border-slate-800 bg-[#121722] hover:border-slate-700'
+                  ? 'border-sky-500 bg-sky-500/10'
+                  : 'border-white/[0.07] bg-[#282c36] hover:border-white/[0.10]'
               }`}
             >
               <div>
@@ -278,7 +278,7 @@ export function CommandsConfiguratorTab({
                     className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                       cmd.enabled
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                        : 'bg-slate-800 text-slate-400 border-white/[0.10]'
                     }`}
                   >
                     {cmd.enabled ? 'Activée' : 'Désactivée'}
@@ -325,8 +325,8 @@ export function CommandsConfiguratorTab({
                     <span
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 border ${
                         modifiedParams > 0
-                          ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
-                          : 'bg-slate-800/80 border-slate-700 text-slate-400'
+                          ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                          : 'bg-slate-800/80 border-white/[0.10] text-slate-400'
                       }`}
                     >
                       <Sliders size={11} />
@@ -338,7 +338,7 @@ export function CommandsConfiguratorTab({
                 <button
                   type="button"
                   onClick={() => setSelectedName(cmd.commandName)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-indigo-600 hover:border-indigo-500 hover:text-white px-3 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.10] bg-[#181a20]/90 hover:bg-sky-600 hover:border-sky-500 hover:text-white px-3 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
                 >
                   <Sliders size={13} />
                   Configurer /{cmd.commandName}
@@ -350,7 +350,7 @@ export function CommandsConfiguratorTab({
       </div>
 
       {filteredCommands.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-10 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-10 text-center text-sm text-slate-400">
           Aucune commande ne correspond à votre recherche.
         </div>
       )}
@@ -459,12 +459,12 @@ function CommandEditorDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
-      <div className="w-full max-w-2xl bg-[#0f131d] border-l border-slate-800 h-full flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
+      <div className="w-full max-w-2xl bg-[#0f131d] border-l border-white/[0.07] h-full flex flex-col shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.07]">
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-mono text-lg font-bold text-white">/{command.commandName}</h3>
-              <span className="rounded-md bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-xs text-indigo-300">
+              <span className="rounded-md bg-sky-500/15 border border-sky-500/30 px-2 py-0.5 text-xs text-sky-300">
                 {command.meta.category}
               </span>
             </div>
@@ -482,7 +482,7 @@ function CommandEditorDrawer({
 
         <form onSubmit={(e) => void handleSave(e)} className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Activation + Cooldown */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-800 bg-[#121722] p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-white/[0.07] bg-[#282c36] p-4">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-semibold text-white">Commande activée</p>
@@ -494,7 +494,7 @@ function CommandEditorDrawer({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                   enabled
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-slate-800 text-slate-400 border-slate-700'
+                    : 'bg-slate-800 text-slate-400 border-white/[0.10]'
                 }`}
               >
                 {enabled ? 'Activée' : 'Désactivée'}
@@ -511,21 +511,21 @@ function CommandEditorDrawer({
                 max={86400}
                 value={cooldownSeconds}
                 onChange={(e) => setCooldownSeconds(Number(e.target.value))}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
               />
             </div>
           </div>
 
           {/* Subcommands overview */}
           {command.meta.subcommands.length > 0 && (
-            <div className="rounded-xl border border-slate-800 bg-[#121722] p-4 space-y-2">
+            <div className="rounded-xl border border-white/[0.07] bg-[#282c36] p-4 space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Sous-commandes incluses ({command.meta.subcommands.length})
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {command.meta.subcommands.map((sub) => (
-                  <div key={sub.name} className="rounded-lg bg-slate-900/70 px-3 py-2 text-xs">
-                    <span className="font-mono font-semibold text-indigo-300">{sub.name}</span>
+                  <div key={sub.name} className="rounded-lg bg-[#181a20]/80 px-3 py-2 text-xs">
+                    <span className="font-mono font-semibold text-sky-300">{sub.name}</span>
                     <p className="text-slate-400 text-[11px] mt-0.5">{sub.description}</p>
                   </div>
                 ))}
@@ -534,7 +534,7 @@ function CommandEditorDrawer({
           )}
 
           {/* Role restrictions */}
-          <div className="rounded-xl border border-slate-800 bg-[#121722] p-4 space-y-4">
+          <div className="rounded-xl border border-white/[0.07] bg-[#282c36] p-4 space-y-4">
             <div>
               <h4 className="text-sm font-semibold text-white">Restrictions par rôles</h4>
               <p className="text-xs text-slate-400">
@@ -558,7 +558,7 @@ function CommandEditorDrawer({
           </div>
 
           {/* Channel restrictions */}
-          <div className="rounded-xl border border-slate-800 bg-[#121722] p-4 space-y-4">
+          <div className="rounded-xl border border-white/[0.07] bg-[#282c36] p-4 space-y-4">
             <div>
               <h4 className="text-sm font-semibold text-white">Restrictions par salons</h4>
               <p className="text-xs text-slate-400">
@@ -582,7 +582,7 @@ function CommandEditorDrawer({
           </div>
 
           {/* Dynamic customParams */}
-          <div className="rounded-xl border border-slate-800 bg-[#121722] p-4 space-y-4">
+          <div className="rounded-xl border border-white/[0.07] bg-[#282c36] p-4 space-y-4">
             <div>
               <h4 className="text-sm font-semibold text-white">Paramètres propres à la commande</h4>
               <p className="text-xs text-slate-400">
@@ -599,7 +599,7 @@ function CommandEditorDrawer({
                 {command.meta.params.map((param) => {
                   const val = customParams[param.key] ?? param.default;
                   return (
-                    <div key={param.key} className="rounded-lg bg-slate-900/60 border border-slate-800/80 p-3.5 space-y-1.5">
+                    <div key={param.key} className="rounded-lg bg-[#1c1e25] border border-white/[0.06] p-3.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="text-xs font-semibold text-slate-200">{param.label}</label>
                         <span className="text-[10px] text-slate-500">Défaut : {String(param.default)}</span>
@@ -613,7 +613,7 @@ function CommandEditorDrawer({
                           className={`mt-1 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                             Boolean(val)
                               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                              : 'bg-slate-800 text-slate-400 border-slate-700'
+                              : 'bg-slate-800 text-slate-400 border-white/[0.10]'
                           }`}
                         >
                           {Boolean(val) ? 'Oui (activé)' : 'Non (désactivé)'}
@@ -632,7 +632,7 @@ function CommandEditorDrawer({
                               [param.key]: Number(e.target.value),
                             })
                           }
-                          className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                          className="w-full rounded-lg bg-slate-950 border border-white/[0.10] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
                         />
                       )}
 
@@ -647,7 +647,7 @@ function CommandEditorDrawer({
                               [param.key]: e.target.value,
                             })
                           }
-                          className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                          className="w-full rounded-lg bg-slate-950 border border-white/[0.10] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
                         />
                       )}
 
@@ -660,7 +660,7 @@ function CommandEditorDrawer({
                               [param.key]: e.target.value,
                             })
                           }
-                          className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                          className="w-full rounded-lg bg-slate-950 border border-white/[0.10] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
                         >
                           {(param.options ?? []).map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -676,12 +676,12 @@ function CommandEditorDrawer({
             )}
           </div>
 
-          <div className="sticky bottom-0 bg-[#0f131d] pt-3 pb-1 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="sticky bottom-0 bg-[#0f131d] pt-3 pb-1 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               disabled={saving}
               onClick={() => void handleReset()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.10] bg-slate-800/70 hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer disabled:opacity-50"
             >
               <RotateCcw size={14} />
               Réinitialiser
@@ -691,14 +691,14 @@ function CommandEditorDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
+                className="rounded-xl border border-white/[0.10] px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white cursor-pointer"
               >
                 Annuler
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-5 py-2 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
               >
                 <Save size={14} />
                 {saving ? 'Sauvegarde...' : 'Sauvegarder'}

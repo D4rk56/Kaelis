@@ -2,17 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { GuildCommandConfigView, ModuleDefinition } from '@bot/database/catalog';
 import {
   AlertTriangle,
-  ArrowLeft,
-  Bot,
   CheckCircle2,
-  LayoutDashboard,
   Loader2,
-  LogOut,
-  MessageSquarePlus,
-  ScrollText,
-  Settings2,
-  Sliders,
-  Terminal,
   X,
 } from 'lucide-react';
 import {
@@ -33,7 +24,6 @@ import {
   fetchModeratorStats,
   fetchReports,
   fetchTickets,
-  getDiscordAvatarUrl,
   logout,
   patchGuildConfig,
 } from './api.js';
@@ -42,13 +32,14 @@ import { CommandsConfiguratorTab } from './components/CommandsConfiguratorTab.js
 import { CustomCommandsSnippetsTab } from './components/CustomCommandsSnippetsTab.js';
 import { EmbedBuilderTab } from './components/EmbedBuilderTab.js';
 import { GuildPicker } from './components/GuildPicker.js';
+import { GuildRail } from './components/GuildRail.js';
 import { LoginGate } from './components/LoginGate.js';
 import { LogsStatsTab } from './components/LogsStatsTab.js';
+import { ModuleSidebar, TabId } from './components/ModuleSidebar.js';
 import { ModulesSettingsTab } from './components/ModulesSettingsTab.js';
 import { OverviewTab } from './components/OverviewTab.js';
 import { ReportsTicketsTab } from './components/ReportsTicketsTab.js';
-
-type TabId = 'overview' | 'modules' | 'commands' | 'custom' | 'reports' | 'logs' | 'embed';
+import { TopNavbar } from './components/TopNavbar.js';
 
 function parseGuildIdFromPath(pathname: string): string | null {
   const match = pathname.match(/^\/guilds\/([^/]+)(?:\/.*)?$/);
@@ -266,8 +257,8 @@ export default function App() {
   // 1. Loading Auth Gate
   if (authStatus === 'loading') {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-slate-200 flex flex-col items-center justify-center gap-3">
-        <Loader2 size={28} className="animate-spin text-indigo-400" />
+      <div className="min-h-screen bg-[#1e2026] text-slate-200 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={28} className="animate-spin text-sky-400" />
         <p className="text-sm text-slate-400">Vérification de votre session Discord...</p>
       </div>
     );
@@ -314,8 +305,8 @@ export default function App() {
   // 5. Loading Guild Dashboard
   if (guildLoading || (!config && !guildLoadError)) {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-slate-200 flex flex-col items-center justify-center gap-3">
-        <Loader2 size={28} className="animate-spin text-indigo-400" />
+      <div className="min-h-screen bg-[#1e2026] text-slate-200 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={28} className="animate-spin text-sky-400" />
         <p className="text-sm text-slate-400">Chargement du serveur {routeGuildId}...</p>
       </div>
     );
@@ -324,8 +315,8 @@ export default function App() {
   // 6. Unexpected error (e.g. 500)
   if (guildLoadError || !config) {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-slate-100 flex items-center justify-center p-6">
-        <div className="max-w-md w-full rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-4 text-center">
+      <div className="min-h-screen bg-[#1e2026] text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl border border-white/[0.08] bg-[#282c36] p-6 space-y-4 text-center shadow-2xl">
           <AlertTriangle size={32} className="mx-auto text-amber-400" />
           <h2 className="text-lg font-bold">Erreur de chargement</h2>
           <p className="text-sm text-slate-400">{guildLoadError ?? 'Serveur introuvable.'}</p>
@@ -333,14 +324,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigateTo('/')}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-200 cursor-pointer"
+              className="rounded-xl border border-white/10 bg-[#1c1e25] hover:bg-[#323642] px-4 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
             >
               Retour aux serveurs
             </button>
             <button
               type="button"
               onClick={() => void loadGuildDashboard(routeGuildId)}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              className="rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-slate-950 transition cursor-pointer"
             >
               Réessayer
             </button>
@@ -350,124 +341,43 @@ export default function App() {
     );
   }
 
-  const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
-    { id: 'overview', label: 'Vue d’ensemble', icon: <LayoutDashboard size={18} /> },
-    { id: 'modules', label: 'Modules & Paramètres', icon: <Settings2 size={18} /> },
-    { id: 'commands', label: 'Commandes', icon: <Sliders size={18} /> },
-    { id: 'custom', label: 'Perso & Snippets', icon: <Terminal size={18} /> },
-    { id: 'reports', label: 'Signalements & Tickets', icon: <AlertTriangle size={18} /> },
-    { id: 'logs', label: 'Logs & Stats Staff', icon: <ScrollText size={18} /> },
-    { id: 'embed', label: 'Constructeur d’Embed', icon: <MessageSquarePlus size={18} /> },
-  ];
-
-  const avatarUrl = getDiscordAvatarUrl(user);
-
   return (
-    <div className="flex min-h-screen bg-[#0b0e14] text-slate-100">
-      {/* Sidebar */}
-      <aside className="w-72 shrink-0 border-r border-slate-800/80 bg-[#0f131b] p-4 flex flex-col">
-        <div className="flex items-center justify-between px-2 py-2 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
-              <Bot size={22} />
-            </div>
-            <div>
-              <h1 className="font-bold text-base tracking-tight text-white">Kaelis</h1>
-              <p className="text-[11px] text-slate-400">Dashboard Production FR</p>
-            </div>
-          </div>
+    <div className="flex flex-col h-screen bg-[#23262e] text-slate-100 overflow-hidden">
+      {/* Top Navbar */}
+      <TopNavbar
+        user={user}
+        onGoHome={() => navigateTo('/')}
+        onLogout={() => void handleLogout()}
+        onRefreshGuilds={() => void loadAuthorizedGuilds()}
+        showGuildLinks
+        onNavigateTab={(t) => setTab(t)}
+      />
 
-          <button
-            type="button"
-            onClick={() => navigateTo('/')}
-            title="Changer de serveur"
-            className="rounded-lg border border-slate-800 bg-slate-900/70 hover:bg-slate-800 p-2 text-slate-400 hover:text-white cursor-pointer"
-          >
-            <ArrowLeft size={15} />
-          </button>
-        </div>
+      {/* 3-Zone Workspace: Guild Rail + Module Sidebar + Main Content */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <GuildRail
+          guilds={guilds}
+          activeGuildId={routeGuildId}
+          activeGuildName={config.name}
+          onSelectGuild={(id) => {
+            if (id !== routeGuildId) {
+              setTab('overview');
+              navigateTo(`/guilds/${encodeURIComponent(id)}`);
+            }
+          }}
+          onAddOrSwitchGuild={() => navigateTo('/')}
+        />
 
-        {/* Guild switcher */}
-        <div className="mb-5">
-          {guilds.length > 0 ? (
-            <select
-              value={routeGuildId}
-              onChange={(e) => {
-                setTab('overview');
-                navigateTo(`/guilds/${encodeURIComponent(e.target.value)}`);
-              }}
-              className="w-full rounded-xl bg-slate-900 border border-slate-700/70 px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-            >
-              {!guilds.some((g) => g.id === routeGuildId) && (
-                <option value={routeGuildId}>{config.name ?? routeGuildId}</option>
-              )}
-              {guilds.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name ?? g.id}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-sm font-medium text-slate-200 truncate">
-              {config.name ?? routeGuildId}
-            </div>
-          )}
-        </div>
+        <ModuleSidebar
+          activeTab={tab}
+          guildName={config.name ?? routeGuildId}
+          demoMode={demoMode}
+          onSelectTab={setTab}
+        />
 
-        <nav className="space-y-1 flex-1">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition cursor-pointer ${
-                tab === item.id
-                  ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
-                  : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 border border-transparent'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </nav>
-
-        {demoMode && (
-          <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-            Mode démo activé (authentifié).
-          </div>
-        )}
-
-        {/* User profile + Logout */}
-        <div className="mt-4 pt-4 border-t border-slate-800 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={user.username} className="h-8 w-8 rounded-full object-cover shrink-0" />
-            ) : (
-              <div className="h-8 w-8 rounded-full bg-indigo-600/30 flex items-center justify-center text-xs font-bold text-indigo-300 shrink-0">
-                {user.username.slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-white truncate">{user.globalName || user.username}</p>
-              <p className="text-[10px] text-emerald-400">Administrateur</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            title="Se déconnecter"
-            className="rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 p-2 text-rose-300 transition cursor-pointer shrink-0"
-          >
-            <LogOut size={15} />
-          </button>
-        </div>
-      </aside>
-
-      {/* Main content */}
-      <main className="flex-1 p-6 md:p-8 overflow-auto">
-        <div className="max-w-7xl mx-auto">
+        {/* Main content */}
+        <main className="flex-1 bg-[#23262e] p-6 md:p-8 overflow-y-auto">
+          <div className="max-w-7xl mx-auto">
           {tab === 'overview' && (
             <OverviewTab
               config={config}
@@ -542,8 +452,9 @@ export default function App() {
           )}
 
           {tab === 'embed' && <EmbedBuilderTab />}
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
 
       {/* Toast Notification */}
       {toast && (

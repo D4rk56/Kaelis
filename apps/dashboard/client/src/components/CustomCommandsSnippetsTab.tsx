@@ -190,8 +190,8 @@ export function CustomCommandsSnippetsTab({
             onClick={() => setSubTab('commands')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               subTab === 'commands'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <Terminal size={15} />
@@ -202,8 +202,8 @@ export function CustomCommandsSnippetsTab({
             onClick={() => setSubTab('snippets')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold border transition cursor-pointer ${
               subTab === 'snippets'
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07]'
             }`}
           >
             <BookMarked size={15} />
@@ -217,7 +217,7 @@ export function CustomCommandsSnippetsTab({
           {/* Form */}
           <form
             onSubmit={(e) => void handleSaveCommand(e)}
-            className="lg:col-span-2 rounded-2xl border border-slate-800 bg-[#121722] p-5 space-y-4 h-fit"
+            className="lg:col-span-2 rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 space-y-4 h-fit"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-white">
@@ -241,7 +241,7 @@ export function CustomCommandsSnippetsTab({
                 value={cmdName}
                 onChange={(e) => setCmdName(e.target.value)}
                 placeholder="ex: regles, discord, partenaire"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
 
@@ -251,7 +251,7 @@ export function CustomCommandsSnippetsTab({
                 value={cmdDesc}
                 onChange={(e) => setCmdDesc(e.target.value)}
                 placeholder="Affiche le lien d’invitation officiel"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
 
@@ -263,7 +263,7 @@ export function CustomCommandsSnippetsTab({
                 value={cmdResponse}
                 onChange={(e) => setCmdResponse(e.target.value)}
                 placeholder="Bonjour {utilisateur} ! Voici le lien du serveur {serveur}."
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
 
@@ -274,7 +274,7 @@ export function CustomCommandsSnippetsTab({
                   value={cmdEmbedTitle}
                   onChange={(e) => setCmdEmbedTitle(e.target.value)}
                   placeholder="Laisser vide pour message texte"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <div>
@@ -283,7 +283,7 @@ export function CustomCommandsSnippetsTab({
                   type="color"
                   value={cmdEmbedColor}
                   onChange={(e) => setCmdEmbedColor(e.target.value)}
-                  className="h-9 w-full rounded bg-slate-900 border border-slate-700 cursor-pointer"
+                  className="h-9 w-full rounded bg-[#181a20] border border-white/[0.10] cursor-pointer"
                 />
               </div>
             </div>
@@ -324,7 +324,7 @@ export function CustomCommandsSnippetsTab({
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus size={15} />
               {editingId ? 'Mettre à jour' : 'Créer la commande'}
@@ -336,20 +336,20 @@ export function CustomCommandsSnippetsTab({
             {customCommands.map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-800 bg-[#121722] p-4 flex items-start justify-between gap-4"
+                className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-4 flex items-start justify-between gap-4"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-bold text-indigo-300">/perso {item.name}</span>
+                    <span className="font-mono font-bold text-sky-300">/perso {item.name}</span>
                     {item.ephemeral && (
                       <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">Éphémère</span>
                     )}
                     {item.embedTitle && (
-                      <span className="rounded bg-indigo-500/15 px-2 py-0.5 text-[10px] text-indigo-300">Embed</span>
+                      <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] text-sky-300">Embed</span>
                     )}
                   </div>
                   <p className="text-xs text-slate-400">{item.description}</p>
-                  <p className="text-xs text-slate-200 bg-slate-900/70 rounded-lg p-2.5 whitespace-pre-wrap">
+                  <p className="text-xs text-slate-200 bg-[#181a20]/80 rounded-lg p-2.5 whitespace-pre-wrap">
                     {item.response}
                   </p>
                 </div>
@@ -357,7 +357,7 @@ export function CustomCommandsSnippetsTab({
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:text-white cursor-pointer"
+                    className="rounded-lg border border-white/[0.10] p-2 text-slate-300 hover:text-white cursor-pointer"
                     aria-label="Modifier"
                   >
                     <Edit3 size={14} />
@@ -365,7 +365,7 @@ export function CustomCommandsSnippetsTab({
                   <button
                     type="button"
                     onClick={() => void handleDeleteCommand(item.id)}
-                    className="rounded-lg border border-slate-700 p-2 text-slate-400 hover:text-rose-400 cursor-pointer"
+                    className="rounded-lg border border-white/[0.10] p-2 text-slate-400 hover:text-rose-400 cursor-pointer"
                     aria-label="Supprimer"
                   >
                     <Trash2 size={14} />
@@ -374,7 +374,7 @@ export function CustomCommandsSnippetsTab({
               </div>
             ))}
             {customCommands.length === 0 && (
-              <div className="rounded-2xl border border-slate-800 bg-[#121722] p-10 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-10 text-center text-sm text-slate-500">
                 Aucune commande personnalisée définie sur ce serveur.
               </div>
             )}
@@ -386,7 +386,7 @@ export function CustomCommandsSnippetsTab({
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <form
             onSubmit={(e) => void handleCreateSnippet(e)}
-            className="lg:col-span-2 rounded-2xl border border-slate-800 bg-[#121722] p-5 space-y-4 h-fit"
+            className="lg:col-span-2 rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 space-y-4 h-fit"
           >
             <h3 className="font-semibold text-white">Nouveau Snippet</h3>
             <div>
@@ -396,7 +396,7 @@ export function CustomCommandsSnippetsTab({
                 value={snipName}
                 onChange={(e) => setSnipName(e.target.value)}
                 placeholder="ex: support-logs"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -406,7 +406,7 @@ export function CustomCommandsSnippetsTab({
                   value={snipTitle}
                   onChange={(e) => setSnipTitle(e.target.value)}
                   placeholder="Comment envoyer vos logs"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <div>
@@ -415,7 +415,7 @@ export function CustomCommandsSnippetsTab({
                   type="color"
                   value={snipColor}
                   onChange={(e) => setSnipColor(e.target.value)}
-                  className="h-9 w-full rounded bg-slate-900 border border-slate-700 cursor-pointer"
+                  className="h-9 w-full rounded bg-[#181a20] border border-white/[0.10] cursor-pointer"
                 />
               </div>
             </div>
@@ -427,12 +427,12 @@ export function CustomCommandsSnippetsTab({
                 value={snipContent}
                 onChange={(e) => setSnipContent(e.target.value)}
                 placeholder="Merci de fournir une capture d’écran..."
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
             >
               <Plus size={15} />
               Ajouter le snippet
@@ -443,21 +443,21 @@ export function CustomCommandsSnippetsTab({
             {snippets.map((snip) => (
               <div
                 key={snip.id}
-                className="rounded-2xl border border-slate-800 bg-[#121722] p-4 flex items-start justify-between gap-4"
+                className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-4 flex items-start justify-between gap-4"
               >
                 <div className="space-y-1 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-bold text-cyan-300">/snippet envoyer {snip.name}</span>
                     {snip.title && <span className="text-xs text-slate-300 font-medium">• {snip.title}</span>}
                   </div>
-                  <p className="text-xs text-slate-200 bg-slate-900/70 rounded-lg p-2.5 whitespace-pre-wrap">
+                  <p className="text-xs text-slate-200 bg-[#181a20]/80 rounded-lg p-2.5 whitespace-pre-wrap">
                     {snip.content}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleDeleteSnippet(snip.id)}
-                  className="rounded-lg border border-slate-700 p-2 text-slate-400 hover:text-rose-400 cursor-pointer"
+                  className="rounded-lg border border-white/[0.10] p-2 text-slate-400 hover:text-rose-400 cursor-pointer"
                   aria-label="Supprimer snippet"
                 >
                   <Trash2 size={14} />
@@ -465,7 +465,7 @@ export function CustomCommandsSnippetsTab({
               </div>
             ))}
             {snippets.length === 0 && (
-              <div className="rounded-2xl border border-slate-800 bg-[#121722] p-10 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-10 text-center text-sm text-slate-500">
                 Aucun snippet enregistré.
               </div>
             )}

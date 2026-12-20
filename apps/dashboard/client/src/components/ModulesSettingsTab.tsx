@@ -307,7 +307,7 @@ export function ModulesSettingsTab({
       </div>
 
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-white/[0.07] pb-3">
         {sections.map((s) => (
           <button
             key={s.id}
@@ -315,8 +315,8 @@ export function ModulesSettingsTab({
             onClick={() => setSection(s.id)}
             className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold border transition cursor-pointer ${
               section === s.id
-                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                : 'bg-[#121722] text-slate-400 border-slate-800 hover:text-slate-200'
+                ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                : 'bg-[#282c36] text-slate-400 border-white/[0.07] hover:text-slate-200'
             }`}
           >
             {s.icon}
@@ -333,7 +333,7 @@ export function ModulesSettingsTab({
             return (
               <div
                 key={m.key}
-                className="rounded-2xl border border-slate-800 bg-[#121722] p-5 flex flex-col justify-between gap-4"
+                className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -357,7 +357,7 @@ export function ModulesSettingsTab({
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                       enabled
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                        : 'bg-slate-800 text-slate-400 border-white/[0.10]'
                     }`}
                   >
                     {enabled ? '🟢 Activé' : '🔴 Désactivé'}
@@ -371,7 +371,7 @@ export function ModulesSettingsTab({
 
       {/* 2. Automod */}
       {section === 'automod' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(
               [
@@ -392,7 +392,7 @@ export function ModulesSettingsTab({
                   className={`flex items-center justify-between rounded-xl border p-3.5 text-left transition cursor-pointer ${
                     active
                       ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                      : 'border-slate-800 bg-slate-900/60 text-slate-400'
+                      : 'border-white/[0.07] bg-[#1c1e25] text-slate-400'
                   }`}
                 >
                   <span className="text-sm font-medium">{label}</span>
@@ -437,7 +437,7 @@ export function ModulesSettingsTab({
                     automod: { ...ms.automod, action: e.target.value as 'DELETE' | 'WARN' | 'TIMEOUT' },
                   })
                 }
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               >
                 <option value="DELETE">Supprimer uniquement</option>
                 <option value="WARN">Supprimer + Avertir</option>
@@ -459,8 +459,8 @@ export function ModulesSettingsTab({
                 }
                 className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
                   ms.automod.silentMode
-                    ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300'
-                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                    ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                    : 'bg-[#181a20] border-white/[0.10] text-slate-400'
                 }`}
               >
                 Mode silencieux : {ms.automod.silentMode ? 'Activé' : 'Désactivé'}
@@ -506,7 +506,7 @@ export function ModulesSettingsTab({
 
       {/* 3. Welcome & Roles */}
       {section === 'welcome' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
               label="Salon de bienvenue"
@@ -533,7 +533,7 @@ export function ModulesSettingsTab({
                 rows={3}
                 value={welcomeMessage}
                 onChange={(e) => setWelcomeMessage(e.target.value)}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
               <p className="text-[11px] text-slate-500 mt-1">
                 Variables : <code>{'{mention}'}</code>, <code>{'{membre}'}</code>, <code>{'{serveur}'}</code>,{' '}
@@ -548,7 +548,7 @@ export function ModulesSettingsTab({
                 rows={3}
                 value={goodbyeMessage}
                 onChange={(e) => setGoodbyeMessage(e.target.value)}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
           </div>
@@ -588,7 +588,7 @@ export function ModulesSettingsTab({
               <input
                 value={ms.welcome.dmMessage}
                 onChange={(e) => setMs({ ...ms, welcome: { ...ms.welcome, dmMessage: e.target.value } })}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
           )}
@@ -631,7 +631,7 @@ export function ModulesSettingsTab({
       {/* 4. Levels & XP + Rewards */}
       {section === 'levels' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-5">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <ChannelSelect
                 label="Salon d’annonce de passage de niveau"
@@ -714,25 +714,25 @@ export function ModulesSettingsTab({
           </div>
 
           {/* Level Role Rewards CRUD */}
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-4">
             <h3 className="font-semibold text-base text-white">Récompenses de rôles par niveau</h3>
             <form onSubmit={(e) => void handleAddReward(e)} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <NumberField label="Niveau requis" value={newRewardLevel} min={1} max={1000} onChange={setNewRewardLevel} />
               <RoleSelect label="Rôle à attribuer" value={newRewardRoleId} roles={roles} onChange={setNewRewardRoleId} />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
               >
                 <Plus size={14} />
                 Ajouter la récompense
               </button>
             </form>
 
-            <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 overflow-hidden">
+            <div className="divide-y divide-slate-800/80 rounded-xl border border-white/[0.07] overflow-hidden">
               {levelRewards.map((rw) => (
-                <div key={rw.id} className="flex items-center justify-between px-4 py-2.5 bg-slate-900/40 text-sm">
+                <div key={rw.id} className="flex items-center justify-between px-4 py-2.5 bg-[#1c1e25]/70 text-sm">
                   <div>
-                    <span className="font-semibold text-indigo-300">Niveau {rw.level}</span>
+                    <span className="font-semibold text-sky-300">Niveau {rw.level}</span>
                     <span className="mx-2 text-slate-500">→</span>
                     <span className="text-slate-200">
                       {roleMap.get(rw.roleId) ? `@${roleMap.get(rw.roleId)!.name}` : rw.roleId}
@@ -759,14 +759,14 @@ export function ModulesSettingsTab({
       {/* 5. Economy & Shop */}
       {section === 'economy' && (
         <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-5">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="text-xs font-medium text-slate-300 block mb-1.5">Symbole monnaie</label>
                 <input
                   value={currencySymbol}
                   onChange={(e) => setCurrencySymbol(e.target.value)}
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <div>
@@ -774,7 +774,7 @@ export function ModulesSettingsTab({
                 <input
                   value={currencyName}
                   onChange={(e) => setCurrencyName(e.target.value)}
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <NumberField label="/journalier (base)" value={dailyBaseReward} min={1} max={100000} onChange={setDailyBaseReward} />
@@ -822,7 +822,7 @@ export function ModulesSettingsTab({
           </div>
 
           {/* Shop Items CRUD */}
-          <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-4">
+          <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-4">
             <h3 className="font-semibold text-base text-white">Articles de la Boutique ({shopItems.length})</h3>
             <form onSubmit={(e) => void handleAddShopItem(e)} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
               <div>
@@ -832,7 +832,7 @@ export function ModulesSettingsTab({
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
                   placeholder="Rôle VIP"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <div>
@@ -841,7 +841,7 @@ export function ModulesSettingsTab({
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
                   placeholder="Accès salon VIP"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                  className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
                 />
               </div>
               <NumberField label="Prix" value={newItemPrice} min={1} max={10000000} onChange={setNewItemPrice} />
@@ -850,7 +850,7 @@ export function ModulesSettingsTab({
               <div className="md:col-span-5 flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
                   <Plus size={14} />
                   Ajouter l’article
@@ -858,9 +858,9 @@ export function ModulesSettingsTab({
               </div>
             </form>
 
-            <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 overflow-hidden">
+            <div className="divide-y divide-slate-800/80 rounded-xl border border-white/[0.07] overflow-hidden">
               {shopItems.map((item) => (
-                <div key={item.id} className="flex items-center justify-between px-4 py-3 bg-slate-900/40 text-sm gap-4">
+                <div key={item.id} className="flex items-center justify-between px-4 py-3 bg-[#1c1e25]/70 text-sm gap-4">
                   <div>
                     <p className="font-semibold text-white">
                       {item.name} •{' '}
@@ -893,7 +893,7 @@ export function ModulesSettingsTab({
 
       {/* 6. Security, Captcha & Rules */}
       {section === 'security' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <h3 className="font-semibold text-base text-white">Captcha & Vérification d’entrée</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <ChannelSelect
@@ -937,7 +937,7 @@ export function ModulesSettingsTab({
                     captcha: { ...ms.captcha, difficulty: e.target.value as 'EASY' | 'MEDIUM' | 'HARD' },
                   })
                 }
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               >
                 <option value="EASY">Facile</option>
                 <option value="MEDIUM">Moyenne</option>
@@ -954,7 +954,7 @@ export function ModulesSettingsTab({
                     captcha: { ...ms.captcha, failAction: e.target.value as 'KICK' | 'TIMEOUT' },
                   })
                 }
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               >
                 <option value="KICK">Expulser</option>
                 <option value="TIMEOUT">Exclure temporairement</option>
@@ -962,7 +962,7 @@ export function ModulesSettingsTab({
             </div>
           </div>
 
-          <hr className="border-slate-800" />
+          <hr className="border-white/[0.07]" />
           <h3 className="font-semibold text-base text-white">Règlement interactif & Anti-Raid</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
@@ -981,7 +981,7 @@ export function ModulesSettingsTab({
               <input
                 value={ms.rules.title}
                 onChange={(e) => setMs({ ...ms, rules: { ...ms.rules, title: e.target.value } })}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
             <div>
@@ -989,7 +989,7 @@ export function ModulesSettingsTab({
               <input
                 value={ms.rules.buttonLabel}
                 onChange={(e) => setMs({ ...ms, rules: { ...ms.rules, buttonLabel: e.target.value } })}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
           </div>
@@ -1000,7 +1000,7 @@ export function ModulesSettingsTab({
               rows={3}
               value={ms.rules.body}
               onChange={(e) => setMs({ ...ms, rules: { ...ms.rules, body: e.target.value } })}
-              className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
             />
           </div>
 
@@ -1062,7 +1062,7 @@ export function ModulesSettingsTab({
 
       {/* 7. Tickets & Temp Voice */}
       {section === 'tickets_voice' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <h3 className="font-semibold text-base text-white">Tickets de Support</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
@@ -1108,11 +1108,11 @@ export function ModulesSettingsTab({
             <input
               value={ms.tickets.welcomeMessage}
               onChange={(e) => setMs({ ...ms, tickets: { ...ms.tickets, welcomeMessage: e.target.value } })}
-              className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
             />
           </div>
 
-          <hr className="border-slate-800" />
+          <hr className="border-white/[0.07]" />
           <h3 className="font-semibold text-base text-white">Salons Vocaux Temporaires</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
@@ -1139,7 +1139,7 @@ export function ModulesSettingsTab({
               <input
                 value={ms.tempVoice.defaultName}
                 onChange={(e) => setMs({ ...ms, tempVoice: { ...ms.tempVoice, defaultName: e.target.value } })}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
             <NumberField
@@ -1171,7 +1171,7 @@ export function ModulesSettingsTab({
 
       {/* 8. Community, Reports, Suggestions, Birthdays, Starboard */}
       {section === 'community' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
               label="Salon des Signalements (/signaler)"
@@ -1216,7 +1216,7 @@ export function ModulesSettingsTab({
               <input
                 value={starboardEmoji}
                 onChange={(e) => setStarboardEmoji(e.target.value)}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100"
               />
             </div>
             <div className="flex items-end">
@@ -1261,7 +1261,7 @@ export function ModulesSettingsTab({
 
       {/* 9. Logs */}
       {section === 'logs' && (
-        <div className="rounded-2xl border border-slate-800 bg-[#121722] p-6 space-y-6">
+        <div className="rounded-2xl border border-white/[0.07] bg-[#282c36] p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ChannelSelect
               label="Salon principal des Logs Discord"
@@ -1277,12 +1277,12 @@ export function ModulesSettingsTab({
                   type="color"
                   value={logColor}
                   onChange={(e) => setLogColor(e.target.value)}
-                  className="h-10 w-16 rounded bg-slate-900 border border-slate-700 cursor-pointer"
+                  className="h-10 w-16 rounded bg-[#181a20] border border-white/[0.10] cursor-pointer"
                 />
                 <input
                   value={logColor}
                   onChange={(e) => setLogColor(e.target.value)}
-                  className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 font-mono"
+                  className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 font-mono"
                 />
               </div>
             </div>
@@ -1301,7 +1301,7 @@ export function ModulesSettingsTab({
                     className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-medium cursor-pointer ${
                       enabled
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                        : 'border-slate-800 bg-slate-900/60 text-slate-400'
+                        : 'border-white/[0.07] bg-[#1c1e25] text-slate-400'
                     }`}
                   >
                     <span>{LOG_EVENT_LABELS[key]}</span>
@@ -1364,7 +1364,7 @@ function NumberField({
         max={max}
         step={step}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+        className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
       />
     </div>
   );
@@ -1378,7 +1378,7 @@ function ToggleButton({ label, active, onClick }: { label: string; active: boole
       className={`w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-medium transition cursor-pointer ${
         active
           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-          : 'border-slate-800 bg-slate-900/60 text-slate-400'
+          : 'border-white/[0.07] bg-[#1c1e25] text-slate-400'
       }`}
     >
       <span>{label}</span>
@@ -1389,12 +1389,12 @@ function ToggleButton({ label, active, onClick }: { label: string; active: boole
 
 function SaveBar({ saving, onSave }: { saving: boolean; onSave: () => void }) {
   return (
-    <div className="pt-2 border-t border-slate-800 flex justify-end">
+    <div className="pt-2 border-t border-white/[0.07] flex justify-end">
       <button
         type="button"
         disabled={saving}
         onClick={onSave}
-        className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-5 py-2.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 px-5 py-2.5 text-xs font-semibold text-white transition cursor-pointer disabled:opacity-50"
       >
         <Save size={15} />
         {saving ? 'Sauvegarde...' : 'Enregistrer les paramètres'}

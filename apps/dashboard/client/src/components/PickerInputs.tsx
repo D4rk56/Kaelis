@@ -47,7 +47,7 @@ export function ChannelSelect({
         <select
           value={value ?? ''}
           onChange={(e) => onChange(e.target.value ? e.target.value : null)}
-          className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+          className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
         >
           <option value="">{placeholder}</option>
           {!currentKnown && value && (
@@ -65,13 +65,13 @@ export function ChannelSelect({
             value={value ?? ''}
             onChange={(e) => onChange(e.target.value.trim() ? e.target.value.trim() : null)}
             placeholder="ID Discord du salon (17-20 chiffres)"
-            className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+            className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
           />
           {value && (
             <button
               type="button"
               onClick={() => onChange(null)}
-              className="rounded-lg border border-slate-700 px-2.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+              className="rounded-lg border border-white/[0.10] px-2.5 text-xs text-slate-400 hover:text-white cursor-pointer"
             >
               Effacer
             </button>
@@ -85,7 +85,7 @@ export function ChannelSelect({
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
             placeholder="Ou saisir un ID manuel..."
-            className="flex-1 rounded-md bg-slate-950/70 border border-slate-800 px-2.5 py-1 text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
+            className="flex-1 rounded-md bg-slate-950/70 border border-white/[0.07] px-2.5 py-1 text-xs text-slate-300 focus:outline-none focus:border-sky-500"
           />
           <button
             type="button"
@@ -133,7 +133,7 @@ export function RoleSelect({
         <select
           value={value ?? ''}
           onChange={(e) => onChange(e.target.value ? e.target.value : null)}
-          className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+          className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
         >
           <option value="">{placeholder}</option>
           {!currentKnown && value && <option value={value}>ID actuel : {value}</option>}
@@ -148,7 +148,7 @@ export function RoleSelect({
           value={value ?? ''}
           onChange={(e) => onChange(e.target.value.trim() ? e.target.value.trim() : null)}
           placeholder="ID Discord du rôle (17-20 chiffres)"
-          className="w-full rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+          className="w-full rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-sky-500"
         />
       )}
     </div>
@@ -198,7 +198,7 @@ export function RoleMultiSelect({
             return (
               <span
                 key={id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-[#181a20] px-2.5 py-1 text-xs text-slate-200"
               >
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
                 <span>{role ? `@${role.name}` : id}</span>
@@ -224,7 +224,7 @@ export function RoleMultiSelect({
             <select
               value={selectedToAdd}
               onChange={(e) => setSelectedToAdd(e.target.value)}
-              className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
             >
               <option value="">Choisir un rôle...</option>
               {available.map((r) => (
@@ -242,7 +242,7 @@ export function RoleMultiSelect({
                   setSelectedToAdd('');
                 }
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-600 disabled:opacity-40 px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-sky-600/80 hover:bg-sky-600 disabled:opacity-40 px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
             >
               <Plus size={13} />
               Ajouter
@@ -255,7 +255,7 @@ export function RoleMultiSelect({
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
             placeholder="ID rôle manuel (17-20 chiffres)"
-            className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
           />
           <button
             type="button"
@@ -264,7 +264,7 @@ export function RoleMultiSelect({
               addId(manualId);
               setManualId('');
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer"
           >
             <Plus size={13} />
             ID
@@ -320,12 +320,12 @@ export function ChannelMultiSelect({
               ) : ch?.type === 4 ? (
                 <Folder size={12} className="text-amber-400" />
               ) : (
-                <Hash size={12} className="text-indigo-400" />
+                <Hash size={12} className="text-sky-400" />
               );
             return (
               <span
                 key={id}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.10] bg-[#181a20] px-2.5 py-1 text-xs text-slate-200"
               >
                 {icon}
                 <span>{ch ? ch.name : id}</span>
@@ -351,7 +351,7 @@ export function ChannelMultiSelect({
             <select
               value={selectedToAdd}
               onChange={(e) => setSelectedToAdd(e.target.value)}
-              className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+              className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
             >
               <option value="">Choisir un salon...</option>
               {available.map((ch) => (
@@ -369,7 +369,7 @@ export function ChannelMultiSelect({
                   setSelectedToAdd('');
                 }
               }}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-600 disabled:opacity-40 px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-sky-600/80 hover:bg-sky-600 disabled:opacity-40 px-2.5 py-1.5 text-xs font-medium text-white cursor-pointer"
             >
               <Plus size={13} />
               Ajouter
@@ -382,7 +382,7 @@ export function ChannelMultiSelect({
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
             placeholder="ID salon manuel (17-20 chiffres)"
-            className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
           />
           <button
             type="button"
@@ -391,7 +391,7 @@ export function ChannelMultiSelect({
               addId(manualId);
               setManualId('');
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.10] bg-slate-800 hover:bg-slate-700 disabled:opacity-40 px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer"
           >
             <Plus size={13} />
             ID
@@ -453,12 +453,12 @@ export function StringTagInput({ label, values, onChange, placeholder = 'Ajouter
             }
           }}
           placeholder={placeholder}
-          className="flex-1 rounded-lg bg-slate-900 border border-slate-700/80 px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
+          className="flex-1 rounded-lg bg-[#181a20] border border-white/[0.10]/80 px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-500"
         />
         <button
           type="button"
           onClick={add}
-          className="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
+          className="rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/[0.10] px-3 py-1.5 text-xs font-medium text-slate-200 cursor-pointer"
         >
           Ajouter
         </button>
