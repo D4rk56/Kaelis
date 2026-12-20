@@ -236,7 +236,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDistDir = path.resolve(__dirname, '../dist-client');
 if (fs.existsSync(clientDistDir)) {
   app.use(express.static(clientDistDir));
-  app.get('*', (req, res, next) => {
+  app.get('/{*splat}', (req, res, next) => {
     if (req.path.startsWith('/api')) return next();
     res.sendFile(path.join(clientDistDir, 'index.html'));
   });
