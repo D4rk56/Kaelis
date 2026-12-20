@@ -1,11 +1,11 @@
-import 'dotenv/config';
-import { REST, Routes } from 'discord.js';
+import './core/env.js';
 import { BotClient } from './core/BotClient.js';
+import { buildCommandsPayload, syncSlashCommands } from './core/registerCommands.js';
 import { allModules } from './modules/index.js';
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID;
-const guildId = process.env.DISCORD_GUILD_ID;
+const guildId = process.env.DISCORD_GUILD_ID?.trim();
 
 if (!token || !clientId) {
   console.error('❌ DISCORD_TOKEN et DISCORD_CLIENT_ID sont requis dans .env');
@@ -17,21 +17,21 @@ for (const mod of allModules) {
   client.registerModule(mod);
 }
 
-const body = [
-  ...[...client.commands.values()].map((c) => c.data.toJSON()),
-  ...[...client.contextMenus.values()].map((c) => c.data.toJSON()),
-];
-
-const rest = new REST({ version: '10' }).setToken(token);
+const body = buildCommandsPayload(client);
 
 async function deploy() {
   console.log(`🚀 Déploiement de ${body.length} commande(s)...`);
-  if (guildId) {
-    await rest.put(Routes.applicationGuildCommands(clientId!, guildId), { body });
-    console.log(`✅ Commandes enregistrées instantanément sur le serveur ${guildId}.`);
+  const result = await syncSlashCommands({
+    token: token!,
+    clientId: clientId!,
+    body,
+    guildIds: guildId ? [guildId] : undefined,
+  });
+
+  if (result.scope === 'guild') {
+    console.log(`✅ ${result.commandCount} commande(s) enregistrée(s) instantanément sur ${result.guildIds.length} serveur(s) : ${result.guildIds.join(', ')}.`);
   } else {
-    await rest.put(Routes.applicationCommands(clientId!), { body });
-    console.log('✅ Commandes enregistrées globalement (propagation jusqu’à 1h).');
+    console.log(`✅ ${result.commandCount} commande(s) enregistrée(s) globalement (propagation jusqu’à 1h).`);
   }
 }
 

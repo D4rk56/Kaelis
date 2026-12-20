@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_AUTOMOD_CONFIG } from '@bot/database';
+import { BotClient } from './core/BotClient.js';
+import { buildCommandsPayload } from './core/registerCommands.js';
+import { allModules } from './modules/index.js';
 import { evaluateMessageRules, SpamTracker } from './modules/automod/rules.js';
 import { checkTicTacToeWinner, resolveRps } from './modules/games/logic.js';
 import { levelFromTotalXp, xpForLevel } from './modules/levels/xp.js';
@@ -57,5 +60,20 @@ describe('Mini-jeux', () => {
     expect(resolveRps('pierre', 'ciseaux')).toBe('A');
     expect(resolveRps('pierre', 'feuille')).toBe('B');
     expect(resolveRps('feuille', 'feuille')).toBe('DRAW');
+  });
+});
+
+describe('Enregistrement des commandes slash', () => {
+  it('charge /aide et sérialise toutes les commandes sans erreur', () => {
+    const client = new BotClient();
+    for (const mod of allModules) {
+      client.registerModule(mod);
+    }
+
+    expect(client.commands.has('aide')).toBe(true);
+
+    const payload = buildCommandsPayload(client);
+    expect(payload.length).toBe(client.commands.size + client.contextMenus.size);
+    expect(payload.some((cmd) => cmd.name === 'aide')).toBe(true);
   });
 });
