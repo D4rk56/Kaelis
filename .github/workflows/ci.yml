@@ -10,7 +10,7 @@ jobs:
     name: Tests & Build
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: file:${{ github.workspace }}/packages/database/prisma/ci-test.db
+      DATABASE_URL: file:${{ github.workspace }}/packages/database/prisma/ci-test.db?connection_limit=1&socket_timeout=30
 
     steps:
       - name: Checkout repository

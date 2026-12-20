@@ -9,7 +9,7 @@ const hoisted = vi.hoisted(() => {
   const tmpDbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kaelis-bot-challenger-'));
   const dbFile = path.join(tmpDbDir, 'challenger.db');
   const repoRoot = path.resolve(__dirname, '../../..');
-  const dbUrl = `file:${dbFile.replace(/\\/g, '/')}`;
+  const dbUrl = `file:${dbFile.replace(/\\/g, '/')}?connection_limit=1&socket_timeout=30`;
   process.env.DATABASE_URL = dbUrl;
   const prismaCliPath = path.join(repoRoot, 'node_modules/prisma/build/index.js');
   const schemaPath = path.join(repoRoot, 'packages/database/prisma/schema.prisma');
