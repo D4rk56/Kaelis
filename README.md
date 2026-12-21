@@ -7,6 +7,11 @@
 
 **Kaelis** est un bot Discord complet en **TypeScript / Discord.js v14**, accompagné d'une base **SQLite (Prisma ORM)** et d'un **Dashboard Web moderne** (React + Vite + TailwindCSS + Recharts + API Express 5) avec authentification **OAuth2 Discord**, configuration granulaire par commande, **centre de logs** et **statistiques des modérateurs**.
 
+## Statut
+
+> [!NOTE]
+> **Kaelis** est en cours de développement actif. Des changements peuvent survenir entre les versions ; n'hésitez pas à signaler tout problème dans les [issues](https://github.com/D4rk56/Kaelis/issues).
+
 ---
 
 ## Fonctionnalités (18 modules)
