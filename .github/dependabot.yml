@@ -16,12 +16,24 @@ updates:
       - "dependencies"
       - "npm"
     groups:
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
       minor-and-patch:
         patterns:
           - "*"
+        exclude-patterns:
+          - "prisma"
+          - "@prisma/*"
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Prisma 8 déplace SQLite vers @prisma/orm-sqlite (Early Access) sans @prisma/client v8
+      - dependency-name: "prisma"
+        versions:
+          - ">=8.0.0"
 
   - package-ecosystem: "github-actions"
     directory: "/"
