@@ -12,10 +12,10 @@ const hoisted = vi.hoisted(() => {
   const dbUrl = `file:${dbFile.replace(/\\/g, '/')}`;
   process.env.DATABASE_URL = dbUrl;
   const prismaCliPath = path.join(repoRoot, 'node_modules/prisma/build/index.js');
-  const schemaPath = path.join(repoRoot, 'packages/database/prisma/schema.prisma');
+  const prismaConfigPath = path.join(repoRoot, 'packages/database/prisma.config.ts');
   execFileSync(
     process.execPath,
-    [prismaCliPath, 'db', 'push', '--skip-generate', '--accept-data-loss', '--schema', schemaPath],
+    [prismaCliPath, 'db', 'push', '--config', prismaConfigPath],
     {
       cwd: repoRoot,
       env: { ...process.env, DATABASE_URL: dbUrl },

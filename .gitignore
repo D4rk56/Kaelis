@@ -10,6 +10,7 @@ dist/
 dist-client/
 dist-server/
 *.tsbuildinfo
+packages/database/src/generated/
 
 # Variables d'environnement & secrets
 .env
