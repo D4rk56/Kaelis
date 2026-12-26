@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPrismaClient, type PrismaClient } from '@bot/database';
+import { configureSqlitePragmas, createPrismaClient, type PrismaClient } from '@bot/database';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDashboardApp } from './app.js';
 import {
@@ -140,6 +140,7 @@ describe('Dashboard OAuth2, Guild Admin Auth & Config APIs', () => {
 
     prisma = createPrismaClient(dbUrl);
     await prisma.$connect();
+    await configureSqlitePragmas(prisma);
 
     const { app } = createDashboardApp({
       prisma,
