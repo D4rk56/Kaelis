@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Prisma } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import {
   COMMAND_BY_NAME,
@@ -116,14 +115,17 @@ describe('@bot/database COMMAND_CATALOG & MODULE_DEFINITIONS', () => {
   });
 
   it('maps every command and module definition to a real GuildConfig mod* boolean field', () => {
-    const guildConfigModel = Prisma.dmmf.datamodel.models.find((m) => m.name === 'GuildConfig');
-    expect(guildConfigModel).toBeDefined();
+    const schemaSrc = readFileSync(resolve(__dirname, '../prisma/schema.prisma'), 'utf8');
+    const modelMatch = schemaSrc.match(/model\s+GuildConfig\s*\{([\s\S]*?)\n\}/);
+    expect(modelMatch).not.toBeNull();
 
-    const guildModBooleanFields = new Set(
-      guildConfigModel!.fields
-        .filter((f) => f.name.startsWith('mod') && f.type === 'Boolean')
-        .map((f) => f.name),
-    );
+    const guildModBooleanFields = new Set<string>();
+    const fieldRegex = /^\s*(mod[A-Za-z0-9_]*)\s+Boolean\b/gm;
+    let match: RegExpExecArray | null;
+    while ((match = fieldRegex.exec(modelMatch![1])) !== null) {
+      guildModBooleanFields.add(match[1]);
+    }
+    expect(guildModBooleanFields.size).toBeGreaterThan(0);
 
     const moduleKeys = new Set(MODULE_DEFINITIONS.map((m) => m.key));
     expect(moduleKeys.size).toBe(MODULE_DEFINITIONS.length);
@@ -148,7 +150,8 @@ describe('@bot/database COMMAND_CATALOG & MODULE_DEFINITIONS', () => {
     const permissionsSrc = readFileSync(resolve(__dirname, 'permissions.ts'), 'utf8');
 
     for (const src of [catalogSrc, permissionsSrc]) {
-      expect(src).not.toMatch(/from\s+['"]@prisma\/client['"]/);
+      expect(src).not.toMatch(/from\s+['"]@prisma\//);
+      expect(src).not.toMatch(/from\s+['"]\.\/generated/);
       expect(src).not.toMatch(/from\s+['"]node:/);
       expect(src).not.toMatch(/require\(['"]/);
     }

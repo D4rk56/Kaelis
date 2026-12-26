@@ -4,7 +4,7 @@ import type { Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@bot/database';
+import { configureSqlitePragmas, createPrismaClient, type PrismaClient } from '@bot/database';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createDashboardApp } from './app.js';
 import {
@@ -19,7 +19,7 @@ import { createDefaultBotGuildChecker } from './middleware.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
 const prismaCliPath = path.join(repoRoot, 'node_modules/prisma/build/index.js');
-const schemaPath = path.join(repoRoot, 'packages/database/prisma/schema.prisma');
+const prismaConfigPath = path.join(repoRoot, 'packages/database/prisma.config.ts');
 
 const TEST_SESSION_SECRET = 'challenger-vitest-secret-key-at-least-32-chars!';
 const GUILD_A_ADMIN = '111111111111111111';
@@ -118,7 +118,7 @@ describe('Gate 2 Challenger Probes & Regression Tests (Shard 2: Dashboard Auth &
 
     execFileSync(
       process.execPath,
-      [prismaCliPath, 'db', 'push', '--skip-generate', '--accept-data-loss', '--schema', schemaPath],
+      [prismaCliPath, 'db', 'push', '--config', prismaConfigPath],
       {
         cwd: repoRoot,
         env: { ...process.env, DATABASE_URL: dbUrl },
@@ -130,8 +130,9 @@ describe('Gate 2 Challenger Probes & Regression Tests (Shard 2: Dashboard Auth &
     fs.mkdirSync(clientDistDir, { recursive: true });
     fs.writeFileSync(path.join(clientDistDir, 'index.html'), '<html><body>SPA_INDEX</body></html>', 'utf8');
 
-    prisma = new PrismaClient({ datasources: { db: { url: dbUrl } } });
+    prisma = createPrismaClient(dbUrl);
     await prisma.$connect();
+    await configureSqlitePragmas(prisma);
 
     const { app } = createDashboardApp({
       prisma,

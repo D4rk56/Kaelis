@@ -6,6 +6,7 @@ WORKDIR /app
 
 # --- Builder ---
 FROM base AS builder
+RUN apt-get update -y && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/database/package.json packages/database/
 COPY apps/bot/package.json apps/bot/
@@ -30,7 +31,7 @@ COPY --from=builder /app/apps/bot/dist ./apps/bot/dist
 
 RUN mkdir -p /app/data
 
-CMD ["sh", "-c", "npx prisma db push --schema=packages/database/prisma/schema.prisma --skip-generate && node apps/bot/dist/index.js"]
+CMD ["sh", "-c", "npx prisma db push --config=packages/database/prisma.config.ts && node apps/bot/dist/index.js"]
 
 # --- Runtime: Dashboard Web & API ---
 FROM base AS dashboard
@@ -46,4 +47,4 @@ RUN mkdir -p /app/data
 
 EXPOSE 3001
 
-CMD ["sh", "-c", "npx prisma db push --schema=packages/database/prisma/schema.prisma --skip-generate && node apps/dashboard/dist-server/index.js"]
+CMD ["sh", "-c", "npx prisma db push --config=packages/database/prisma.config.ts && node apps/dashboard/dist-server/index.js"]
